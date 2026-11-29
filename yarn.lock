@@ -1984,20 +1984,20 @@ __metadata:
   linkType: hard
 
 "@types/node@npm:*":
-  version: 26.6.7
-  resolution: "@types/node@npm:26.6.7"
+  version: 26.6.10
+  resolution: "@types/node@npm:26.6.10"
   dependencies:
     undici-types: "npm:~8.9.0"
-  checksum: 10c0/54ffee68394be0df0f92405b6df75a2f75041bbbd5386fb88292c5e9947800c109baafbc73cbc75957d8238a9487245e4ed57fd91c3e19bda675f3039a403b4b
+  checksum: 10c0/d249c40c72ee1e61aeb9633263e5ebf428359206926a2ca12435cf7112e09a49aa5ef7a787e413fdf66b9ad8f41fb474eeb4e18e31e9b49a64033393e888ce56
   languageName: node
   linkType: hard
 
 "@types/node@npm:^22":
-  version: 22.20.5
-  resolution: "@types/node@npm:22.20.5"
+  version: 22.20.7
+  resolution: "@types/node@npm:22.20.7"
   dependencies:
     undici-types: "npm:~6.21.0"
-  checksum: 10c0/0cf61a89c6a69917ab49f976a6bb11a29e3b348a6ae19f5827ceb91d3ade781faab58dcf3b8fa625f975f5d7536b9166ff94e8250c29272c667164f77c28fa88
+  checksum: 10c0/f8c37287f51bab167d2698cad9ddc0817d42f18daad60a5145b54d83bda14a6916b0cb6528df31b151546140d8982026f587be1efe73f54c7eec2bc92986c05b
   languageName: node
   linkType: hard
 
@@ -5426,7 +5426,7 @@ __metadata:
     jsii: "npm:~6.0.0"
     memfs: "npm:^4.80.1"
     prettier: "npm:^2.8.8"
-    projen: "npm:^0.105.10"
+    projen: "npm:^0.105.11"
     semver: "npm:^7.8.6"
     semver-intersect: "npm:^1.5.0"
     stream-json: "npm:^3.9.0"
@@ -6377,9 +6377,9 @@ __metadata:
   languageName: node
   linkType: hard
 
-"projen@npm:^0.105.10":
-  version: 0.105.10
-  resolution: "projen@npm:0.105.10"
+"projen@npm:^0.105.11":
+  version: 0.105.11
+  resolution: "projen@npm:0.105.11"
   dependencies:
     "@iarna/toml": "npm:^2.2.5"
     case: "npm:^1.6.3"
@@ -6401,7 +6401,7 @@ __metadata:
     constructs: ^10.5.0
   bin:
     projen: bin/projen
-  checksum: 10c0/284c5a18f6377468930d669968af92e3d0ee753e377799ba85af7ceb7e51ed55c8c38cac18a9b1d3dc21ca665ba9303df9cb884c36a3ee358003ccf967212db6
+  checksum: 10c0/d4e141b618d7b800e155f5f5b9045e2079e81fbaaafa5a25578561f83ac0ebbd126784b01dad408673e51cd1cddaed2946dfc95f3bafb7c9641cb5ab86725229
   languageName: node
   linkType: hard
 
