@@ -5426,11 +5426,11 @@ __metadata:
     jsii: "npm:~6.0.0"
     memfs: "npm:^4.80.1"
     prettier: "npm:^2.8.8"
-    projen: "npm:^0.105.26"
+    projen: "npm:^0.105.27"
     semver: "npm:^7.8.6"
     semver-intersect: "npm:^1.5.0"
     stream-json: "npm:^3.9.0"
-    tar: "npm:^8.1.5"
+    tar: "npm:^8.1.6"
     ts-jest: "npm:^29"
     ts-node: "npm:^10.9.2"
     typescript: "npm:~6.0"
@@ -6377,9 +6377,9 @@ __metadata:
   languageName: node
   linkType: hard
 
-"projen@npm:^0.105.26":
-  version: 0.105.26
-  resolution: "projen@npm:0.105.26"
+"projen@npm:^0.105.27":
+  version: 0.105.27
+  resolution: "projen@npm:0.105.27"
   dependencies:
     "@iarna/toml": "npm:^2.2.5"
     case: "npm:^1.6.3"
@@ -6401,7 +6401,7 @@ __metadata:
     constructs: ^10.5.0
   bin:
     projen: bin/projen
-  checksum: 10c0/af952811ad4ab9fe26ac451910d2c9fde1267fafee2b98fe54564a0cc8018f536601fd8cc11025618d45d024ef6078a9af97bf7586c77097fcc60fea3d2ec2eb
+  checksum: 10c0/32e7a71b6b9dd4ae393784f196bc56235ff71929a02153553a8bc7d0871f223d873b640224677db8a0696a0f4ed81c38aa6250281e751390048c4cbd5674d378
   languageName: node
   linkType: hard
 
@@ -7160,10 +7160,10 @@ __metadata:
   languageName: node
   linkType: hard
 
-"tar@npm:^8.1.5":
-  version: 8.1.5
-  resolution: "tar@npm:8.1.5"
-  checksum: 10c0/82bb85f64fbf0669313030750f86dc94a59810e8a2c29509e57662d20157aaa3b8bcda23d051ec6584ac6f2f1ee63c5ab90f9f7637c50cfaab2109a906197116
+"tar@npm:^8.1.6":
+  version: 8.1.6
+  resolution: "tar@npm:8.1.6"
+  checksum: 10c0/847b303cc8c59c2f74372e46bbd4379b2742881a153c45c6b0ee23bc697f1e32803f1f90b04ecc3bc1216e9c16c826ee9839df9dbaff84b7ba69f3323ef2547e
   languageName: node
   linkType: hard
 
