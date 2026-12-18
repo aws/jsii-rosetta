@@ -111,6 +111,13 @@ export abstract class DefaultVisitor<C> implements AstHandler<C> {
   }
 
   /**
+   * A dotted type name, such as `cdk.SomeInterface` in an `implements` clause
+   */
+  public qualifiedName(node: ts.QualifiedName, context: AstRenderer<C>): OTree {
+    return new OTree([context.convert(node.left), '.', context.convert(node.right)]);
+  }
+
+  /**
    * Do some work on property accesses to translate common JavaScript-isms to language-specific idioms
    */
   public callExpression(node: ts.CallExpression, context: AstRenderer<C>): OTree {
@@ -290,11 +297,11 @@ export abstract class DefaultVisitor<C> implements AstHandler<C> {
     return this.notImplemented(node, context);
   }
 
-  public propertySignature(node: ts.PropertySignature, context: AstRenderer<C>): OTree {
+  public propertySignature(node: ts.PropertySignatureDeclaration, context: AstRenderer<C>): OTree {
     return this.notImplemented(node, context);
   }
 
-  public methodSignature(node: ts.MethodSignature, context: AstRenderer<C>): OTree {
+  public methodSignature(node: ts.MethodSignatureDeclaration, context: AstRenderer<C>): OTree {
     return this.notImplemented(node, context);
   }
 
@@ -391,7 +398,7 @@ const UNARY_OPS: { [op in ts.PrefixUnaryOperator]: string } = {
  * Array.isArray; // <- function type
  * ```
  */
-function isExpressionOfFunctionType(typeChecker: ts.TypeChecker, expr: ts.Expression) {
+function isExpressionOfFunctionType(typeChecker: ts.Checker, expr: ts.Expression) {
   const type = typeChecker.getTypeAtLocation(expr).getNonNullableType();
   return type.getCallSignatures().length > 0;
 }

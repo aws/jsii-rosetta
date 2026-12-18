@@ -12,7 +12,7 @@ export type JsiiType =
   | { kind: 'builtIn'; builtIn: BuiltInType }
   | { kind: 'intersection'; branches: JsiiType[]; branchSymbols: (ts.Symbol | undefined)[] };
 
-export function determineJsiiType(typeChecker: ts.TypeChecker, type: ts.Type): JsiiType {
+export function determineJsiiType(typeChecker: ts.Checker, type: ts.Type): JsiiType {
   // this means the snippet didn't have enough info for the TypeScript compiler to figure out the type -
   // so, just render the fallback
   if (type.isErrorType()) {
@@ -99,10 +99,7 @@ export type ObjectLiteralStruct =
   | { readonly kind: 'struct'; readonly type: ts.Type; readonly jsiiSym: JsiiSymbol }
   | { readonly kind: 'local-struct'; readonly type: ts.Type };
 
-export function analyzeObjectLiteral(
-  typeChecker: ts.TypeChecker,
-  node: ts.ObjectLiteralExpression,
-): ObjectLiteralAnalysis {
+export function analyzeObjectLiteral(typeChecker: ts.Checker, node: ts.ObjectLiteralExpression): ObjectLiteralAnalysis {
   const type = inferredTypeOfExpression(typeChecker, node);
   if (!type) {
     return { kind: 'unknown' };

@@ -67,6 +67,10 @@ export class VisualizeAstVisitor implements AstHandler<void> {
     return this.defaultNode('ifStatement', node, context);
   }
 
+  public qualifiedName(node: ts.QualifiedName, context: AstRenderer<void>): OTree {
+    return this.defaultNode('qualifiedName', node, context);
+  }
+
   public propertyAccessExpression(node: ts.PropertyAccessExpression, context: AstRenderer<void>): OTree {
     return this.defaultNode('propertyAccessExpression', node, context);
   }
@@ -147,11 +151,11 @@ export class VisualizeAstVisitor implements AstHandler<void> {
     return this.defaultNode('interfaceDeclaration', node, context);
   }
 
-  public propertySignature(node: ts.PropertySignature, context: AstRenderer<void>): OTree {
+  public propertySignature(node: ts.PropertySignatureDeclaration, context: AstRenderer<void>): OTree {
     return this.defaultNode('propertySignature', node, context);
   }
 
-  public methodSignature(node: ts.MethodSignature, context: AstRenderer<void>): OTree {
+  public methodSignature(node: ts.MethodSignatureDeclaration, context: AstRenderer<void>): OTree {
     return this.defaultNode('methodSignature', node, context);
   }
 

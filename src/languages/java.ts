@@ -186,7 +186,7 @@ export class JavaVisitor extends DefaultVisitor<JavaContext> {
     );
   }
 
-  public override propertySignature(node: ts.PropertySignature, renderer: JavaRenderer): OTree {
+  public override propertySignature(node: ts.PropertySignatureDeclaration, renderer: JavaRenderer): OTree {
     const propertyType = this.renderTypeNode(node.type, renderer, 'Object');
     const propertyName = renderer.convert(node.name);
 
@@ -281,7 +281,7 @@ export class JavaVisitor extends DefaultVisitor<JavaContext> {
     return this.renderProcedure(node, renderer, node.name, this.renderType(node, retType, renderer, 'void'));
   }
 
-  public override methodSignature(node: ts.MethodSignature, renderer: JavaRenderer): OTree {
+  public override methodSignature(node: ts.MethodSignatureDeclaration, renderer: JavaRenderer): OTree {
     return new OTree(
       [
         this.renderTypeNode(node.type, renderer, 'void'),
@@ -556,6 +556,13 @@ export class JavaVisitor extends DefaultVisitor<JavaContext> {
       : this.singlePropertyInJavaScriptObjectLiteralToFluentSetters(node.name, node.name, renderer);
   }
 
+  public override qualifiedName(node: ts.QualifiedName, renderer: JavaRenderer): OTree {
+    // Suppress the qualifier if it is an alias for a module import, as for property accesses.
+    return this.dropPropertyAccesses.has(renderer.textOf(node.left)) || renderer.currentContext.discardPropertyAccess
+      ? renderer.convert(node.right)
+      : super.qualifiedName(node, renderer);
+  }
+
   public override propertyAccessExpression(
     node: ts.PropertyAccessExpression,
     renderer: JavaRenderer,
@@ -707,7 +714,11 @@ export class JavaVisitor extends DefaultVisitor<JavaContext> {
     outputKeyword: string,
   ): Array<OTree | string | undefined> {
     const heritageClause = (node.heritageClauses ?? []).find((hc) => hc.token === heritageKeyword);
-    const superTypes = heritageClause ? heritageClause.types.map((t) => renderer.convert(ts.heritageTypeName(t))) : [];
+    const superTypes = heritageClause
+      ? heritageClause.types.map((t) =>
+          renderer.convert(ts.isExpressionWithTypeArguments(t) ? t.expression : t.typeName),
+        )
+      : [];
     return superTypes.length > 0 ? [` ${outputKeyword} `, new OTree([], superTypes, { separator: ', ' })] : [];
   }
 

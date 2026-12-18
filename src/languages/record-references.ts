@@ -79,6 +79,14 @@ export class RecordReferencesVisitor extends DefaultVisitor<RecordReferencesCont
     return super.propertyAccessExpression(node, context, submoduleReference);
   }
 
+  public override qualifiedName(node: ts.QualifiedName, context: RecordReferencesRenderer): OTree {
+    if (this.visibleSpans.containsStartOfNode(node)) {
+      this.recordNode(node, context);
+    }
+
+    return super.qualifiedName(node, context);
+  }
+
   public override regularCallExpression(node: ts.CallExpression, context: RecordReferencesRenderer): OTree {
     if (this.visibleSpans.containsStartOfNode(node)) {
       // The method itself

@@ -188,6 +188,10 @@ project.package.addField('imports', {
 project.deps.removeDependency('typescript', DependencyType.BUILD);
 project.addDevDeps(`typescript@~${TYPESCRIPT_6_LINE}`);
 
+// Treat `#typescript` as internal. It resolves to the TypeScript 7 package, which is named `typescript` and would be
+// mistaken for the TypeScript 6 dev dependency.
+project.tryFindObjectFile('.eslintrc.json')?.patch(JsonPatch.add('/settings/import~1internal-regex', '^#'));
+
 // Modernize ts-jest configuration
 if (project.jest?.config?.globals?.['ts-jest']) {
   delete project.jest.config.globals['ts-jest'];
@@ -199,6 +203,13 @@ if (project.jest?.config?.globals?.['ts-jest']) {
       tsconfig: 'tsconfig.dev.json',
     },
   ];
+}
+
+// The TypeScript 7 package is an ES module, which Jest cannot `require()` before Node 24.9. Transform it to CommonJS.
+if (project.jest?.config) {
+  project.jest.config.transform ??= {};
+  project.jest.config.transform['^.+/node_modules/@typescript/native/.+\\.js$'] = '<rootDir>/test/esm-transform.js';
+  project.jest.config.transformIgnorePatterns = ['/node_modules/(?!@typescript/native/)'];
 }
 
 project.tasks.tryFind('test')?.updateStep(0, {

@@ -44,13 +44,13 @@ export class TypeScriptCompiler {
 
 export interface CompilationResult {
   program: ts.Program;
-  checker: ts.TypeChecker;
+  checker: ts.Checker;
   rootFile: ts.SourceFile;
 }
 
 export interface BatchCompilationResult {
   program: ts.Program;
-  checker: ts.TypeChecker;
+  checker: ts.Checker;
   rootFiles: ts.SourceFile[];
 }
 

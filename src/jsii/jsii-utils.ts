@@ -13,7 +13,7 @@ export function isNamedLikeStruct(name: string) {
   return !/^I[A-Z]/.test(name);
 }
 
-export function analyzeStructType(typeChecker: ts.TypeChecker, type: ts.Type): ObjectLiteralStruct | false {
+export function analyzeStructType(typeChecker: ts.Checker, type: ts.Type): ObjectLiteralStruct | false {
   if (
     !type.isClassOrInterface() ||
     !hasAllFlags(type.objectFlags, ts.ObjectFlags.Interface) ||
@@ -65,7 +65,7 @@ export function analyzeStructType(typeChecker: ts.TypeChecker, type: ts.Type): O
  * }
  * ```
  */
-export function isJsiiProtocolType(typeChecker: ts.TypeChecker, type: ts.Type): boolean | undefined {
+export function isJsiiProtocolType(typeChecker: ts.Checker, type: ts.Type): boolean | undefined {
   if (!type.isClassOrInterface() || !hasAllFlags(type.objectFlags, ts.ObjectFlags.Interface)) {
     return false;
   }
@@ -109,8 +109,8 @@ export function propertiesOfStruct(type: ts.Type, context: AstRenderer<any>): St
 
         const propSymbol = type.getProperty(s.name)!;
         const symbolDecl = ts.valueDeclarationOf(propSymbol) ?? ts.declarationsOf(propSymbol)[0];
-        if (ts.isPropertyDeclaration(symbolDecl) || ts.isPropertySignature(symbolDecl)) {
-          questionMark = ts.hasQuestionToken(symbolDecl);
+        if (ts.isPropertyDeclaration(symbolDecl) || ts.isPropertySignatureDeclaration(symbolDecl)) {
+          questionMark = symbolDecl.postfixToken?.kind === ts.SyntaxKind.QuestionToken;
           propType = symbolDecl.type && context.typeOfType(symbolDecl.type);
         }
 
@@ -152,7 +152,7 @@ export interface JsiiSymbol {
   readonly sourceAssembly?: TypeLookupAssembly;
 }
 
-export function lookupJsiiSymbolFromNode(typeChecker: ts.TypeChecker, node: ts.Node): JsiiSymbol | undefined {
+export function lookupJsiiSymbolFromNode(typeChecker: ts.Checker, node: ts.Node): JsiiSymbol | undefined {
   return fmap(typeChecker.getSymbolAtLocation(node), (s) => lookupJsiiSymbol(typeChecker, s));
 }
 
@@ -189,7 +189,7 @@ export function resolveJsiiSymbolType(jsiiSymbol: JsiiSymbol): spec.Type {
  * For tests, we also treat symbols in a file that has the string '/// fake-from-jsii'
  * as coming from jsii.
  */
-export function lookupJsiiSymbol(typeChecker: ts.TypeChecker, sym: ts.Symbol): JsiiSymbol | undefined {
+export function lookupJsiiSymbol(typeChecker: ts.Checker, sym: ts.Symbol): JsiiSymbol | undefined {
   // Resolve alias, if it is one. This comes into play if the symbol refers to a module,
   // we need to resolve the alias to find the ACTUAL module.
   if (hasAnyFlag(sym.flags, ts.SymbolFlags.Alias)) {
@@ -276,16 +276,16 @@ function isDeclaration(x: ts.Node): x is ts.Declaration {
     ts.isEnumMember(x) ||
     ts.isInterfaceDeclaration(x) ||
     ts.isMethodDeclaration(x) ||
-    ts.isMethodSignature(x) ||
+    ts.isMethodSignatureDeclaration(x) ||
     ts.isPropertyDeclaration(x) ||
-    ts.isPropertySignature(x)
+    ts.isPropertySignatureDeclaration(x)
   );
 }
 
 /**
  * If the given type is an enum literal, resolve to the enum type
  */
-export function resolveEnumLiteral(typeChecker: ts.TypeChecker, type: ts.Type) {
+export function resolveEnumLiteral(typeChecker: ts.Checker, type: ts.Type) {
   if (!hasAnyFlag(type.flags, ts.TypeFlags.EnumLiteral)) {
     return type;
   }
@@ -293,7 +293,7 @@ export function resolveEnumLiteral(typeChecker: ts.TypeChecker, type: ts.Type) {
   return typeChecker.getBaseTypeOfLiteralType(type);
 }
 
-export function resolvedSymbolAtLocation(typeChecker: ts.TypeChecker, node: ts.Node) {
+export function resolvedSymbolAtLocation(typeChecker: ts.Checker, node: ts.Node) {
   let symbol = typeChecker.getSymbolAtLocation(node);
   while (symbol && hasAnyFlag(symbol.flags, ts.SymbolFlags.Alias)) {
     symbol = typeChecker.getAliasedSymbol(symbol);
@@ -301,7 +301,7 @@ export function resolvedSymbolAtLocation(typeChecker: ts.TypeChecker, node: ts.N
   return symbol;
 }
 
-function getSymbolFromDeclaration(decl: ts.Node, typeChecker: ts.TypeChecker): ts.Symbol | undefined {
+function getSymbolFromDeclaration(decl: ts.Node, typeChecker: ts.Checker): ts.Symbol | undefined {
   if (!isDeclaration(decl)) {
     return undefined;
   }

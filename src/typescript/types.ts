@@ -6,7 +6,7 @@ import { isDefined } from '../util';
 /**
  * Return the first non-undefined type from a union
  */
-export function firstTypeInUnion(typeChecker: ts.TypeChecker, type: ts.Type): ts.Type {
+export function firstTypeInUnion(typeChecker: ts.Checker, type: ts.Type): ts.Type {
   type = typeChecker.getNonNullableType(type);
 
   if (!type.isUnionType()) {
@@ -79,7 +79,7 @@ export type MapAnalysis = { result: 'nonMap' } | { result: 'map'; elementType: t
 /**
  * If this is a map type, return the type mapped *to* (key must always be `string` anyway).
  */
-export function mapElementType(type: ts.Type, typeChecker: ts.TypeChecker): MapAnalysis {
+export function mapElementType(type: ts.Type, typeChecker: ts.Checker): MapAnalysis {
   const typeSymbol = type.getSymbol();
   if (hasAnyFlag(type.flags, ts.TypeFlags.Object) && typeSymbol) {
     if (typeSymbol.name === '__type') {
@@ -109,14 +109,14 @@ export function mapElementType(type: ts.Type, typeChecker: ts.TypeChecker): MapA
  */
 export function inferMapElementType(
   elements: readonly ts.ObjectLiteralElementLike[],
-  typeChecker: ts.TypeChecker,
+  typeChecker: ts.Checker,
 ): ts.Type | undefined {
   const types = elements.map((e) => typeOfObjectLiteralProperty(typeChecker, e)).filter(isDefined);
 
   return types.every((t) => isSameType(types[0], t)) ? types[0] : undefined;
 }
 
-function typeOfObjectLiteralProperty(typeChecker: ts.TypeChecker, el: ts.Node): ts.Type | undefined {
+function typeOfObjectLiteralProperty(typeChecker: ts.Checker, el: ts.Node): ts.Type | undefined {
   if (ts.isPropertyAssignment(el)) {
     return typeOfExpression(typeChecker, el.initializer);
   }
@@ -149,7 +149,7 @@ export function arrayElementType(type: ts.Type): ts.Type | undefined {
   return undefined;
 }
 
-export function typeOfExpression(typeChecker: ts.TypeChecker, node: ts.Expression) {
+export function typeOfExpression(typeChecker: ts.Checker, node: ts.Expression) {
   const t = typeChecker.getContextualType(node) ?? typeChecker.getTypeAtLocation(node);
   return resolveEnumLiteral(typeChecker, t);
 }
@@ -162,7 +162,7 @@ export function typeOfExpression(typeChecker: ts.TypeChecker, node: ts.Expressio
  *
  * (Will return undefined for object literals not unified with a declared type)
  */
-export function inferredTypeOfExpression(typeChecker: ts.TypeChecker, node: ts.Expression) {
+export function inferredTypeOfExpression(typeChecker: ts.Checker, node: ts.Expression) {
   const type = typeChecker.getContextualType(node);
   return type ? typeChecker.getNonNullableType(type) : undefined;
 }
@@ -171,16 +171,16 @@ export function isNumber(x: any): x is number {
   return typeof x === 'number';
 }
 
-export function isEnumAccess(typeChecker: ts.TypeChecker, access: ts.PropertyAccessExpression) {
+export function isEnumAccess(typeChecker: ts.Checker, access: ts.PropertyAccessExpression) {
   const symbol = resolvedSymbolAtLocation(typeChecker, access.expression);
   return symbol ? hasAnyFlag(symbol.flags, ts.SymbolFlags.Enum) : false;
 }
 
-export function isStaticReadonlyAccess(typeChecker: ts.TypeChecker, access: ts.PropertyAccessExpression) {
+export function isStaticReadonlyAccess(typeChecker: ts.Checker, access: ts.PropertyAccessExpression) {
   const symbol = resolvedSymbolAtLocation(typeChecker, access);
   const decl = symbol && ts.declarationsOf(symbol);
   if (decl && decl[0] && ts.isPropertyDeclaration(decl[0])) {
-    const flags = ts.getCombinedModifierFlags(decl[0]);
+    const flags = ts.getCombinedModifierFlags(decl[0] as ts.Declaration);
     return hasAllFlags(flags, ts.ModifierFlags.Readonly | ts.ModifierFlags.Static);
   }
   return false;
@@ -198,7 +198,7 @@ export function renderFlags(flags: number | undefined, flagObject: Record<string
     .join(',');
 }
 
-export function determineReturnType(typeChecker: ts.TypeChecker, node: ts.SignatureDeclaration): ts.Type | undefined {
+export function determineReturnType(typeChecker: ts.Checker, node: ts.SignatureDeclaration): ts.Type | undefined {
   const signature = typeChecker.getSignatureFromDeclaration(node);
   if (!signature) {
     return undefined;

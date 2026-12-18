@@ -571,8 +571,9 @@ export class PythonVisitor extends DefaultVisitor<PythonLanguageContext> {
     // List of booleans matching `allHeritage` array
     const isJsii = allHeritageClauses.map(
       (e) =>
-        fmap(context.typeOfExpression(ts.heritageTypeName(e) as ts.Expression), (type) =>
-          isJsiiProtocolType(context.typeChecker, type),
+        fmap(
+          context.typeOfExpression((ts.isExpressionWithTypeArguments(e) ? e.expression : e.typeName) as ts.Expression),
+          (type) => isJsiiProtocolType(context.typeChecker, type),
         ) ?? false,
     );
 
@@ -588,11 +589,15 @@ export class PythonVisitor extends DefaultVisitor<PythonLanguageContext> {
 
     const ret = new OTree(
       [
-        ...jsiiImplements.flatMap((i) => ['@jsii.implements(', context.convert(ts.heritageTypeName(i)), ')\n']),
+        ...jsiiImplements.flatMap((i) => [
+          '@jsii.implements(',
+          context.convert(ts.isExpressionWithTypeArguments(i) ? i.expression : i.typeName),
+          ')\n',
+        ]),
         'class ',
         node.name ? context.textOf(node.name) : '???',
         hasHeritage ? '(' : '',
-        ...inlineHeritage.map((t) => context.convert(ts.heritageTypeName(t))),
+        ...inlineHeritage.map((t) => context.convert(ts.isExpressionWithTypeArguments(t) ? t.expression : t.typeName)),
         hasHeritage ? ')' : '',
         ': ',
       ],
@@ -625,12 +630,12 @@ export class PythonVisitor extends DefaultVisitor<PythonLanguageContext> {
     return NO_SYNTAX;
   }
 
-  public override propertySignature(_node: ts.PropertySignature, _context: PythonVisitorContext): OTree {
+  public override propertySignature(_node: ts.PropertySignatureDeclaration, _context: PythonVisitorContext): OTree {
     // Does not represent in Python
     return NO_SYNTAX;
   }
 
-  public override methodSignature(_node: ts.MethodSignature, _context: PythonVisitorContext): OTree {
+  public override methodSignature(_node: ts.MethodSignatureDeclaration, _context: PythonVisitorContext): OTree {
     // Does not represent in Python
     return NO_SYNTAX;
   }

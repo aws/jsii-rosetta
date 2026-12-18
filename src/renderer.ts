@@ -27,7 +27,7 @@ export class AstRenderer<C> {
 
   public constructor(
     private readonly sourceFile: ts.SourceFile,
-    public readonly typeChecker: ts.TypeChecker,
+    public readonly typeChecker: ts.Checker,
     private readonly handler: AstHandler<C>,
     private readonly options: AstRendererOptions = {},
     public readonly submoduleReferences: SubmoduleReferenceMap = new Map(),
@@ -277,11 +277,8 @@ export class AstRenderer<C> {
       case ts.SyntaxKind.PropertyAccessExpression:
         const submoduleReference = this.submoduleReferences?.get(tree as ts.PropertyAccessExpression);
         return visitor.propertyAccessExpression(tree as ts.PropertyAccessExpression, this, submoduleReference);
-      case ts.SyntaxKind.QualifiedName: {
-        // TypeScript 7 parses `a.B` in an `implements` clause as a qualified name, where TypeScript 6 had a property access.
-        const access = ts.qualifiedNameAsPropertyAccess(tree as ts.QualifiedName);
-        return visitor.propertyAccessExpression(access, this, this.submoduleReferences?.get(access));
-      }
+      case ts.SyntaxKind.QualifiedName:
+        return visitor.qualifiedName(tree as ts.QualifiedName, this);
       case ts.SyntaxKind.AwaitExpression:
         return visitor.awaitExpression(tree as ts.AwaitExpression, this);
       case ts.SyntaxKind.CallExpression:
@@ -319,9 +316,9 @@ export class AstRenderer<C> {
       case ts.SyntaxKind.InterfaceDeclaration:
         return visitor.interfaceDeclaration(tree as ts.InterfaceDeclaration, this);
       case ts.SyntaxKind.PropertySignature:
-        return visitor.propertySignature(tree as ts.PropertySignature, this);
+        return visitor.propertySignature(tree as ts.PropertySignatureDeclaration, this);
       case ts.SyntaxKind.MethodSignature:
-        return visitor.methodSignature(tree as ts.MethodSignature, this);
+        return visitor.methodSignature(tree as ts.MethodSignatureDeclaration, this);
       case ts.SyntaxKind.AsExpression:
         return visitor.asExpression(tree as ts.AsExpression, this);
       case ts.SyntaxKind.PrefixUnaryExpression:
@@ -465,6 +462,7 @@ export interface AstHandler<C> {
     context: AstRenderer<C>,
     submoduleReference: SubmoduleReference | undefined,
   ): OTree;
+  qualifiedName(node: ts.QualifiedName, context: AstRenderer<C>): OTree;
   awaitExpression(node: ts.AwaitExpression, context: AstRenderer<C>): OTree;
   callExpression(node: ts.CallExpression, context: AstRenderer<C>): OTree;
   expressionStatement(node: ts.ExpressionStatement, context: AstRenderer<C>): OTree;
@@ -485,8 +483,8 @@ export interface AstHandler<C> {
   computedPropertyName(node: ts.Expression, context: AstRenderer<C>): OTree;
   methodDeclaration(node: ts.MethodDeclaration, context: AstRenderer<C>): OTree;
   interfaceDeclaration(node: ts.InterfaceDeclaration, context: AstRenderer<C>): OTree;
-  propertySignature(node: ts.PropertySignature, context: AstRenderer<C>): OTree;
-  methodSignature(node: ts.MethodSignature, context: AstRenderer<C>): OTree;
+  propertySignature(node: ts.PropertySignatureDeclaration, context: AstRenderer<C>): OTree;
+  methodSignature(node: ts.MethodSignatureDeclaration, context: AstRenderer<C>): OTree;
   asExpression(node: ts.AsExpression, context: AstRenderer<C>): OTree;
   prefixUnaryExpression(node: ts.PrefixUnaryExpression, context: AstRenderer<C>): OTree;
   spreadElement(node: ts.SpreadElement, context: AstRenderer<C>): OTree;

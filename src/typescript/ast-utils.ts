@@ -405,7 +405,7 @@ export function visibility(
     | ts.FunctionLikeDeclaration
     | ts.GetAccessorDeclaration
     | ts.PropertyDeclaration
-    | ts.PropertySignature
+    | ts.PropertySignatureDeclaration
     | ts.SetAccessorDeclaration,
 ) {
   const flags = ts.getCombinedModifierFlags(x);
@@ -420,7 +420,7 @@ export function visibility(
 
 function hasFlag<T extends ts.Node>(flag: ts.ModifierFlags) {
   return (x: T) => {
-    const flags = ts.getCombinedModifierFlags(x);
+    const flags = ts.getCombinedModifierFlags(x as ts.Node as ts.Declaration);
     return (flags & flag) !== 0;
   };
 }
@@ -430,7 +430,7 @@ export const isReadOnly = hasFlag<
   | ts.FunctionLikeDeclaration
   | ts.GetAccessorDeclaration
   | ts.PropertyDeclaration
-  | ts.PropertySignature
+  | ts.PropertySignatureDeclaration
   | ts.SetAccessorDeclaration
 >(ts.ModifierFlags.Readonly);
 export const isExported = hasFlag(ts.ModifierFlags.Export);

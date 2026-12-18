@@ -3,7 +3,7 @@ import * as ts from './typescript/ts';
 export type SubmoduleReferenceMap = ReadonlyMap<ts.Expression, SubmoduleReference>;
 
 export class SubmoduleReference {
-  public static inSourceFile(sourceFile: ts.SourceFile, typeChecker: ts.TypeChecker): SubmoduleReferenceMap {
+  public static inSourceFile(sourceFile: ts.SourceFile, typeChecker: ts.Checker): SubmoduleReferenceMap {
     const importDeclarations = sourceFile.statements
       .filter((stmt) => ts.isImportDeclaration(stmt))
       .flatMap((stmt) => importedSymbolsFrom(stmt as ts.ImportDeclaration, sourceFile, typeChecker));
@@ -13,7 +13,7 @@ export class SubmoduleReference {
 
   private static inNode(
     node: ts.Node,
-    typeChecker: ts.TypeChecker,
+    typeChecker: ts.Checker,
     importDeclarations: ReadonlySet<ts.Symbol>,
     map = new Map<ts.Expression, SubmoduleReference>(),
   ): Map<ts.Expression, SubmoduleReference> {
@@ -84,7 +84,7 @@ export class SubmoduleReference {
 function importedSymbolsFrom(
   decl: ts.ImportDeclaration,
   sourceFile: ts.SourceFile,
-  typeChecker: ts.TypeChecker,
+  typeChecker: ts.Checker,
 ): ts.Symbol[] {
   const { importClause } = decl;
 
@@ -151,7 +151,7 @@ function propertyPath(node: ts.PropertyAccessExpression): readonly PathEntry[] {
  *
  * @returns true if the node likely refers to a namespace name.
  */
-function isLikelyNamespace(node: ts.Node, typeChecker: ts.TypeChecker): boolean {
+function isLikelyNamespace(node: ts.Node, typeChecker: ts.Checker): boolean {
   if (!ts.isIdentifier(node)) {
     return false;
   }
