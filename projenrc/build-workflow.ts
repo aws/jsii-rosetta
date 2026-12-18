@@ -40,6 +40,8 @@ export class BuildWorkflow {
     }
 
     const nodeVersion = project.minNodeVersion?.split('.', 1)[0] ?? 'lts/*';
+    // Jest can only load the ES modules of TypeScript 7 from Node 24.9, so the tests run on Node 24 and later.
+    const minTestNodeMajor = 24;
 
     wf.addJobs({
       'build': {
@@ -65,7 +67,7 @@ export class BuildWorkflow {
             name: 'Setup Node.js',
             uses: 'actions/setup-node@v6',
             with: {
-              'node-version': nodeVersion,
+              'node-version': `${minTestNodeMajor}`,
               'cache': 'yarn',
             },
           },
@@ -193,9 +195,8 @@ export class BuildWorkflow {
                 if (!release.supported || isOdd(release.majorVersion)) {
                   return [];
                 }
-                // Filter out versions below the project's minimum Node.js version
-                const minMajorVersion = parseInt(project.minNodeVersion?.split('.')[0] ?? '18', 10);
-                if (release.majorVersion < minMajorVersion) {
+                // Filter out versions the tests can't run on
+                if (release.majorVersion < minTestNodeMajor) {
                   return [];
                 }
                 return [`${release.majorVersion}.x`];

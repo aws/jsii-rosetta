@@ -1,4 +1,4 @@
-import * as ts from 'typescript';
+import * as ts from './ts';
 
 import { AstRenderer } from '../renderer';
 
@@ -405,7 +405,7 @@ export function visibility(
     | ts.FunctionLikeDeclaration
     | ts.GetAccessorDeclaration
     | ts.PropertyDeclaration
-    | ts.PropertySignature
+    | ts.PropertySignatureDeclaration
     | ts.SetAccessorDeclaration,
 ) {
   const flags = ts.getCombinedModifierFlags(x);
@@ -418,9 +418,9 @@ export function visibility(
   return 'public';
 }
 
-function hasFlag<T extends ts.Declaration>(flag: ts.ModifierFlags) {
+function hasFlag<T extends ts.Node>(flag: ts.ModifierFlags) {
   return (x: T) => {
-    const flags = ts.getCombinedModifierFlags(x);
+    const flags = ts.getCombinedModifierFlags(x as ts.Node as ts.Declaration);
     return (flags & flag) !== 0;
   };
 }
@@ -430,13 +430,13 @@ export const isReadOnly = hasFlag<
   | ts.FunctionLikeDeclaration
   | ts.GetAccessorDeclaration
   | ts.PropertyDeclaration
-  | ts.PropertySignature
+  | ts.PropertySignatureDeclaration
   | ts.SetAccessorDeclaration
 >(ts.ModifierFlags.Readonly);
 export const isExported = hasFlag(ts.ModifierFlags.Export);
 export const isPrivate = hasFlag(ts.ModifierFlags.Private);
 export const isProtected = hasFlag(ts.ModifierFlags.Private);
-export function isPublic(x: ts.Declaration) {
+export function isPublic(x: ts.Node) {
   // In TypeScript, anything not explicitly marked private or protected is public.
   return !isPrivate(x) && !isProtected(x);
 }
@@ -448,13 +448,13 @@ export const isStatic = hasFlag(ts.ModifierFlags.Static);
 export function findSuperCall(
   node: ts.Block | ts.Expression | undefined,
   renderer: AstRenderer<any>,
-): ts.SuperCall | undefined {
+): ts.CallExpression | undefined {
   if (node === undefined) {
     return undefined;
   }
   if (ts.isCallExpression(node)) {
     if (renderer.textOf(node.expression) === 'super') {
-      return node as unknown as ts.SuperCall;
+      return node;
     }
   }
   if (ts.isExpressionStatement(node)) {

@@ -1,4 +1,4 @@
-import * as ts from 'typescript';
+import * as ts from './ts';
 
 import { hasAllFlags, hasAnyFlag, resolveEnumLiteral, resolvedSymbolAtLocation } from '../jsii/jsii-utils';
 import { isDefined } from '../util';
@@ -6,14 +6,14 @@ import { isDefined } from '../util';
 /**
  * Return the first non-undefined type from a union
  */
-export function firstTypeInUnion(typeChecker: ts.TypeChecker, type: ts.Type): ts.Type {
+export function firstTypeInUnion(typeChecker: ts.Checker, type: ts.Type): ts.Type {
   type = typeChecker.getNonNullableType(type);
 
-  if (!type.isUnion()) {
+  if (!type.isUnionType()) {
     return type;
   }
 
-  return type.types[0];
+  return type.getTypes()[0];
 }
 
 export type BuiltInType = 'any' | 'boolean' | 'number' | 'string' | 'void';
@@ -35,9 +35,9 @@ export function builtInTypeName(type: ts.Type): BuiltInType | undefined {
 
 export function renderType(type: ts.Type): string {
   if (type.isClassOrInterface()) {
-    return type.symbol.name;
+    return type.getSymbol()!.name;
   }
-  if (type.isLiteral()) {
+  if (type.isLiteralType()) {
     // eslint-disable-next-line @typescript-eslint/restrict-template-expressions
     return `${type.value}`;
   }
@@ -61,11 +61,11 @@ export function parameterAcceptsUndefined(param: ts.ParameterDeclaration, type?:
  * This is a simplified check that should be good enough for most purposes
  */
 export function typeContainsUndefined(type: ts.Type): boolean {
-  if (type.getFlags() & ts.TypeFlags.Undefined) {
+  if (type.flags & ts.TypeFlags.Undefined) {
     return true;
   }
-  if (type.isUnion()) {
-    return type.types.some(typeContainsUndefined);
+  if (type.isUnionType()) {
+    return type.getTypes().some(typeContainsUndefined);
   }
   return false;
 }
@@ -79,18 +79,19 @@ export type MapAnalysis = { result: 'nonMap' } | { result: 'map'; elementType: t
 /**
  * If this is a map type, return the type mapped *to* (key must always be `string` anyway).
  */
-export function mapElementType(type: ts.Type, typeChecker: ts.TypeChecker): MapAnalysis {
-  if (hasAnyFlag(type.flags, ts.TypeFlags.Object) && type.symbol) {
-    if (type.symbol.name === '__type') {
+export function mapElementType(type: ts.Type, typeChecker: ts.Checker): MapAnalysis {
+  const typeSymbol = type.getSymbol();
+  if (hasAnyFlag(type.flags, ts.TypeFlags.Object) && typeSymbol) {
+    if (typeSymbol.name === '__type') {
       // Declared map type: {[k: string]: A}
       return { result: 'map', elementType: type.getStringIndexType() };
     }
 
-    if (type.symbol.name === '__object') {
+    if (typeSymbol.name === '__object') {
       // Derived map type from object literal: typeof({ k: "value" })
       // For every property, get the node that created it (PropertyAssignment), and get the type of the initializer of that node
       const initializerTypes = type.getProperties().map((p) => {
-        const expression = p.valueDeclaration ?? p.declarations![0];
+        const expression = ts.valueDeclarationOf(p) ?? ts.declarationsOf(p)[0];
         return typeOfObjectLiteralProperty(typeChecker, expression);
       });
       return {
@@ -108,25 +109,25 @@ export function mapElementType(type: ts.Type, typeChecker: ts.TypeChecker): MapA
  */
 export function inferMapElementType(
   elements: readonly ts.ObjectLiteralElementLike[],
-  typeChecker: ts.TypeChecker,
+  typeChecker: ts.Checker,
 ): ts.Type | undefined {
   const types = elements.map((e) => typeOfObjectLiteralProperty(typeChecker, e)).filter(isDefined);
 
   return types.every((t) => isSameType(types[0], t)) ? types[0] : undefined;
 }
 
-function typeOfObjectLiteralProperty(typeChecker: ts.TypeChecker, el: ts.Node): ts.Type | undefined {
+function typeOfObjectLiteralProperty(typeChecker: ts.Checker, el: ts.Node): ts.Type | undefined {
   if (ts.isPropertyAssignment(el)) {
     return typeOfExpression(typeChecker, el.initializer);
   }
   if (ts.isShorthandPropertyAssignment(el)) {
-    return typeOfExpression(typeChecker, el.name);
+    return typeOfExpression(typeChecker, el.name as ts.Identifier);
   }
   return undefined;
 }
 
 function isSameType(a: ts.Type, b: ts.Type) {
-  return a.flags === b.flags && a.symbol?.name === b.symbol?.name;
+  return a.flags === b.flags && a.getSymbol()?.name === b.getSymbol()?.name;
 }
 
 function typeIfSame(types: Array<ts.Type | undefined>): ts.Type | undefined {
@@ -142,14 +143,13 @@ function typeIfSame(types: Array<ts.Type | undefined>): ts.Type | undefined {
  * If this is an array type, return the element type of the array
  */
 export function arrayElementType(type: ts.Type): ts.Type | undefined {
-  if (type.symbol && type.symbol.name === 'Array') {
-    const tr = type as ts.TypeReference;
-    return tr.aliasTypeArguments && tr.aliasTypeArguments[0];
+  if (type.getSymbol()?.name === 'Array') {
+    return type.getAliasTypeArguments()?.[0];
   }
   return undefined;
 }
 
-export function typeOfExpression(typeChecker: ts.TypeChecker, node: ts.Expression) {
+export function typeOfExpression(typeChecker: ts.Checker, node: ts.Expression) {
   const t = typeChecker.getContextualType(node) ?? typeChecker.getTypeAtLocation(node);
   return resolveEnumLiteral(typeChecker, t);
 }
@@ -162,7 +162,7 @@ export function typeOfExpression(typeChecker: ts.TypeChecker, node: ts.Expressio
  *
  * (Will return undefined for object literals not unified with a declared type)
  */
-export function inferredTypeOfExpression(typeChecker: ts.TypeChecker, node: ts.Expression) {
+export function inferredTypeOfExpression(typeChecker: ts.Checker, node: ts.Expression) {
   const type = typeChecker.getContextualType(node);
   return type ? typeChecker.getNonNullableType(type) : undefined;
 }
@@ -171,16 +171,16 @@ export function isNumber(x: any): x is number {
   return typeof x === 'number';
 }
 
-export function isEnumAccess(typeChecker: ts.TypeChecker, access: ts.PropertyAccessExpression) {
+export function isEnumAccess(typeChecker: ts.Checker, access: ts.PropertyAccessExpression) {
   const symbol = resolvedSymbolAtLocation(typeChecker, access.expression);
   return symbol ? hasAnyFlag(symbol.flags, ts.SymbolFlags.Enum) : false;
 }
 
-export function isStaticReadonlyAccess(typeChecker: ts.TypeChecker, access: ts.PropertyAccessExpression) {
+export function isStaticReadonlyAccess(typeChecker: ts.Checker, access: ts.PropertyAccessExpression) {
   const symbol = resolvedSymbolAtLocation(typeChecker, access);
-  const decl = symbol?.getDeclarations();
+  const decl = symbol && ts.declarationsOf(symbol);
   if (decl && decl[0] && ts.isPropertyDeclaration(decl[0])) {
-    const flags = ts.getCombinedModifierFlags(decl[0]);
+    const flags = ts.getCombinedModifierFlags(decl[0] as ts.Declaration);
     return hasAllFlags(flags, ts.ModifierFlags.Readonly | ts.ModifierFlags.Static);
   }
   return false;
@@ -198,7 +198,7 @@ export function renderFlags(flags: number | undefined, flagObject: Record<string
     .join(',');
 }
 
-export function determineReturnType(typeChecker: ts.TypeChecker, node: ts.SignatureDeclaration): ts.Type | undefined {
+export function determineReturnType(typeChecker: ts.Checker, node: ts.SignatureDeclaration): ts.Type | undefined {
   const signature = typeChecker.getSignatureFromDeclaration(node);
   if (!signature) {
     return undefined;

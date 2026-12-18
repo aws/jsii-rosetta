@@ -1,5 +1,3 @@
-import * as ts from 'typescript';
-
 import { DefaultVisitor } from './default';
 import { RECORD_REFERENCES_VERSION } from './record-references-version';
 import { lookupJsiiSymbol } from '../jsii/jsii-utils';
@@ -7,6 +5,7 @@ import { TargetLanguage } from '../languages/target-language';
 import { OTree, NO_SYNTAX } from '../o-tree';
 import { AstRenderer } from '../renderer';
 import { SubmoduleReference } from '../submodule-reference';
+import * as ts from '../typescript/ts';
 import { Spans } from '../typescript/visible-spans';
 
 // eslint-disable-next-line @typescript-eslint/no-empty-interface
@@ -47,7 +46,7 @@ export class RecordReferencesVisitor extends DefaultVisitor<RecordReferencesCont
         (node.type && renderer.typeOfType(node.type)) ||
         (node.initializer && renderer.typeOfExpression(node.initializer));
 
-      this.recordSymbol(type.symbol, renderer);
+      this.recordSymbol(type.getSymbol(), renderer);
     }
 
     return super.variableDeclaration(node, renderer);
@@ -80,6 +79,14 @@ export class RecordReferencesVisitor extends DefaultVisitor<RecordReferencesCont
     return super.propertyAccessExpression(node, context, submoduleReference);
   }
 
+  public override qualifiedName(node: ts.QualifiedName, context: RecordReferencesRenderer): OTree {
+    if (this.visibleSpans.containsStartOfNode(node)) {
+      this.recordNode(node, context);
+    }
+
+    return super.qualifiedName(node, context);
+  }
+
   public override regularCallExpression(node: ts.CallExpression, context: RecordReferencesRenderer): OTree {
     if (this.visibleSpans.containsStartOfNode(node)) {
       // The method itself
@@ -102,7 +109,7 @@ export class RecordReferencesVisitor extends DefaultVisitor<RecordReferencesCont
 
   public override propertyAssignment(node: ts.PropertyAssignment, renderer: RecordReferencesRenderer): OTree {
     const type = renderer.typeOfExpression(node.initializer).getNonNullableType();
-    this.recordSymbol(type?.symbol, renderer);
+    this.recordSymbol(type?.getSymbol(), renderer);
     return super.propertyAssignment(node, renderer);
   }
 
@@ -110,8 +117,8 @@ export class RecordReferencesVisitor extends DefaultVisitor<RecordReferencesCont
     node: ts.ShorthandPropertyAssignment,
     renderer: RecordReferencesRenderer,
   ): OTree {
-    const type = renderer.typeOfExpression(node.name).getNonNullableType();
-    this.recordSymbol(type?.symbol, renderer);
+    const type = renderer.typeOfExpression(node.name as ts.Identifier).getNonNullableType();
+    this.recordSymbol(type?.getSymbol(), renderer);
     return super.shorthandPropertyAssignment(node, renderer);
   }
 
@@ -123,7 +130,7 @@ export class RecordReferencesVisitor extends DefaultVisitor<RecordReferencesCont
   private visitArgumentTypes(args: ts.NodeArray<ts.Expression>, context: RecordReferencesRenderer) {
     for (const argument of args) {
       const type = context.inferredTypeOfExpression(argument);
-      this.recordSymbol(type?.symbol, context);
+      this.recordSymbol(type?.getSymbol(), context);
     }
   }
 

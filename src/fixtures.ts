@@ -1,8 +1,8 @@
 import * as fs from 'node:fs';
 import * as path from 'node:path';
-import { createSourceFile, ScriptKind, ScriptTarget, SyntaxKind } from 'typescript';
 
 import { TypeScriptSnippet, SnippetParameters, ApiLocation } from './snippet';
+import { createSourceFile, SyntaxKind } from './typescript/ts';
 
 /**
  * Complete snippets with fixtures, if required
@@ -180,7 +180,7 @@ function sidelineImports(source: string): {
   let imports = '';
   let statements = '';
 
-  const sourceFile = createSourceFile('index.ts', source, ScriptTarget.Latest, true, ScriptKind.TS);
+  const sourceFile = createSourceFile('index.ts', source);
   for (const statement of sourceFile.statements) {
     if (
       statement.kind === SyntaxKind.ImportDeclaration ||

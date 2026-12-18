@@ -1,7 +1,6 @@
 // import { JsiiSymbol, simpleName, namespaceName } from '../jsii/jsii-utils';
 // import { jsiiTargetParameter } from '../jsii/packages';
 import { AssertionError } from 'node:assert';
-import * as ts from 'typescript';
 
 import { DefaultVisitor } from './default';
 import { TargetLanguage } from './target-language';
@@ -12,6 +11,7 @@ import { AstRenderer } from '../renderer';
 import { SubmoduleReference } from '../submodule-reference';
 import { isExported, isPublic, isPrivate, isReadOnly, isStatic } from '../typescript/ast-utils';
 import { analyzeImportDeclaration, ImportStatement } from '../typescript/imports';
+import * as ts from '../typescript/ts';
 import {
   determineReturnType,
   inferMapElementType,
@@ -125,7 +125,7 @@ export class GoVisitor extends DefaultVisitor<GoLanguageContext> {
   public override functionDeclaration(node: ts.FunctionDeclaration, renderer: GoRenderer): OTree {
     const funcName = renderer.updateContext({ isExported: isExported(node) }).convert(node.name);
     const returnType = determineReturnType(renderer.typeChecker, node);
-    const goType = this.renderType(node.type ?? node, returnType?.symbol, returnType, true, '', renderer);
+    const goType = this.renderType(node.type ?? node, returnType?.getSymbol(), returnType, true, '', renderer);
 
     const body = node.body?.statements ? renderer.convertAll(node.body.statements) : [];
     return new OTree(
@@ -165,9 +165,9 @@ export class GoVisitor extends DefaultVisitor<GoLanguageContext> {
     // If the identifier corresponds to a renamed imported symbol, we need to use the original symbol name, qualified
     // with the import package name, since Go does not allow generalized symbol aliasing (we *could* alias types, but
     // not static functions or constructors).
-    const declaration = symbol?.valueDeclaration ?? symbol?.declarations?.[0];
+    const declaration = symbol && (ts.valueDeclarationOf(symbol) ?? ts.declarationsOf(symbol)[0]);
     if (declaration && ts.isImportSpecifier(declaration)) {
-      const importInfo = analyzeImportDeclaration(declaration.parent.parent.parent, renderer);
+      const importInfo = analyzeImportDeclaration(declaration.parent.parent.parent as ts.ImportDeclaration, renderer);
       const packageName =
         importInfo.moduleSymbol?.sourceAssembly?.packageJson.jsii?.targets?.go?.packageName ??
         this.goName(importInfo.packageName, renderer, undefined);
@@ -213,9 +213,12 @@ export class GoVisitor extends DefaultVisitor<GoLanguageContext> {
         // Imported names are referred to by the original (i.e: exported) name, qualified with the source module's go
         // package name.
         const symbol = renderer.typeChecker.getSymbolAtLocation(expr);
-        const declaration = symbol?.valueDeclaration ?? symbol?.declarations?.[0];
+        const declaration = symbol && (ts.valueDeclarationOf(symbol) ?? ts.declarationsOf(symbol)[0]);
         if (declaration && ts.isImportSpecifier(declaration)) {
-          const importInfo = analyzeImportDeclaration(declaration.parent.parent.parent, renderer);
+          const importInfo = analyzeImportDeclaration(
+            declaration.parent.parent.parent as ts.ImportDeclaration,
+            renderer,
+          );
           const packageName =
             importInfo.moduleSymbol?.sourceAssembly?.packageJson.jsii?.targets?.go?.packageName ??
             this.goName(importInfo.packageName, renderer, undefined);
@@ -234,7 +237,7 @@ export class GoVisitor extends DefaultVisitor<GoLanguageContext> {
         // that model library types (jsii-resolvable, incl. 'fake-from-jsii'
         // test fixtures) keep the exported naming even when declared
         // unexported in the snippet.
-        const classDeclaration = symbol?.declarations?.find(ts.isClassDeclaration);
+        const classDeclaration = symbol && ts.declarationsOf(symbol).find(ts.isClassDeclaration);
         return {
           className: ucFirst(expr.text),
           unexported:
@@ -276,9 +279,9 @@ export class GoVisitor extends DefaultVisitor<GoLanguageContext> {
   ): OTree {
     const arrayType =
       inferredTypeOfExpression(renderer.typeChecker, node) ?? renderer.typeChecker.getTypeAtLocation(node);
-    const [elementType] = renderer.typeChecker.getTypeArguments(arrayType as ts.TypeReference);
+    const [elementType] = arrayType.isTypeReference() ? renderer.typeChecker.getTypeArguments(arrayType) : [];
     let typeName = elementType
-      ? this.renderType(node, elementType.symbol, elementType, true, 'interface{}', renderer)
+      ? this.renderType(node, elementType.getSymbol(), elementType, true, 'interface{}', renderer)
       : 'interface{}';
 
     const pointerize = shouldPointerizeArrayLiteral(node, renderer);
@@ -314,7 +317,7 @@ export class GoVisitor extends DefaultVisitor<GoLanguageContext> {
 
   public override propertyAssignment(node: ts.PropertyAssignment, renderer: GoRenderer): OTree {
     const key =
-      ts.isStringLiteralLike(node.name) || ts.isIdentifier(node.name)
+      ts.isStringLiteralLikeNode(node.name) || ts.isIdentifier(node.name)
         ? renderer.currentContext.inMapLiteral
           ? JSON.stringify(node.name.text)
           : this.goName(node.name.text, renderer, renderer.typeChecker.getSymbolAtLocation(node.name))
@@ -345,16 +348,17 @@ export class GoVisitor extends DefaultVisitor<GoLanguageContext> {
     renderer: AstRenderer<GoLanguageContext>,
   ): OTree {
     const key =
-      ts.isStringLiteralLike(node.name) || ts.isIdentifier(node.name)
+      ts.isStringLiteralLikeNode(node.name) || ts.isIdentifier(node.name)
         ? renderer.currentContext.inMapLiteral
           ? JSON.stringify(node.name.text)
           : this.goName(node.name.text, renderer, renderer.typeChecker.getSymbolAtLocation(node.name))
         : renderer.convert(node.name);
 
     const rawValue = renderer.updateContext({ wrapPtr: true, isStruct: false }).convert(node.name);
-    const value = isPointerValue(renderer.typeChecker, node.name)
+    const name = node.name as ts.Identifier;
+    const value = isPointerValue(renderer.typeChecker, name)
       ? rawValue
-      : wrapPtrExpression(renderer.typeChecker, node.name, rawValue);
+      : wrapPtrExpression(renderer.typeChecker, name, rawValue);
 
     return new OTree([key, ': ', value], [], { canBreakLine: true });
   }
@@ -392,7 +396,7 @@ export class GoVisitor extends DefaultVisitor<GoLanguageContext> {
     );
   }
 
-  public override token<A extends ts.SyntaxKind>(node: ts.Token<A>, renderer: GoRenderer): OTree {
+  public override token<A extends ts.TokenSyntaxKind>(node: ts.Token<A>, renderer: GoRenderer): OTree {
     switch (node.kind) {
       case ts.SyntaxKind.FalseKeyword:
       case ts.SyntaxKind.TrueKeyword:
@@ -417,7 +421,7 @@ export class GoVisitor extends DefaultVisitor<GoLanguageContext> {
     const valueType = inferMapElementType(node.properties, renderer.typeChecker);
 
     return new OTree(
-      [`map[string]`, this.renderType(node, valueType?.symbol, valueType, true, `interface{}`, renderer), `{`],
+      [`map[string]`, this.renderType(node, valueType?.getSymbol(), valueType, true, `interface{}`, renderer), `{`],
       renderer.updateContext({ inMapLiteral: true, wrapPtr: true }).convertAll(node.properties),
       {
         suffix: '}',
@@ -438,9 +442,9 @@ export class GoVisitor extends DefaultVisitor<GoLanguageContext> {
       [
         '&',
         this.goName(
-          structType.type.symbol.name,
+          structType.type.getSymbol()!.name,
           renderer.updateContext({ isExported: exported, isPtr: false }),
-          structType.type.symbol,
+          structType.type.getSymbol(),
         ),
         '{',
       ],
@@ -519,18 +523,22 @@ export class GoVisitor extends DefaultVisitor<GoLanguageContext> {
     const expressionType = typeOfExpression(renderer.typeChecker, node.expression);
     const valueSymbol = renderer.typeChecker.getSymbolAtLocation(node.name);
 
-    const isStaticMember = valueSymbol?.valueDeclaration != null && isStatic(valueSymbol.valueDeclaration);
+    const valueDeclaration = valueSymbol && ts.valueDeclarationOf(valueSymbol);
+    const expressionTypeSymbol = expressionType?.getSymbol();
+    const expressionValueDeclaration = expressionTypeSymbol && ts.valueDeclarationOf(expressionTypeSymbol);
+
+    const isStaticMember = valueDeclaration != null && isStatic(valueDeclaration);
     const isClassStaticPropertyAccess =
       isStaticMember &&
-      expressionType?.symbol?.valueDeclaration != null &&
-      valueSymbol.valueDeclaration != null &&
-      ts.isClassDeclaration(expressionType.symbol.valueDeclaration) &&
-      (ts.isPropertyDeclaration(valueSymbol.valueDeclaration) || ts.isAccessor(valueSymbol.valueDeclaration));
+      expressionValueDeclaration != null &&
+      valueDeclaration != null &&
+      ts.isClassDeclaration(expressionValueDeclaration) &&
+      (ts.isPropertyDeclaration(valueDeclaration) || ts.isAccessorDeclaration(valueDeclaration));
     const isClassStaticMethodAccess =
       isStaticMember &&
       !isClassStaticPropertyAccess &&
-      valueSymbol.valueDeclaration != null &&
-      ts.isMethodDeclaration(valueSymbol.valueDeclaration);
+      valueDeclaration != null &&
+      ts.isMethodDeclaration(valueDeclaration);
 
     // When the expression has an unknown type (unresolved symbol), has an upper-case first letter,
     // and doesn't end in a call expression (as hinted by the presence of parentheses), we assume
@@ -538,12 +546,11 @@ export class GoVisitor extends DefaultVisitor<GoLanguageContext> {
     // Note that the expression might be further qualified, so we check using a regex that checks
     // for the last "." - delimited segment if there's dots in there...
     const expressionLooksLikeTypeReference =
-      expressionType.symbol == null &&
+      expressionTypeSymbol == null &&
       /(?:\.|^)[A-Z][^.)]*$/.exec(node.expression.getText(node.expression.getSourceFile())) != null;
 
     // Whether the node is an enum member reference.
-    const isEnumMember =
-      expressionType?.symbol?.valueDeclaration != null && ts.isEnumDeclaration(expressionType.symbol.valueDeclaration);
+    const isEnumMember = expressionValueDeclaration != null && ts.isEnumDeclaration(expressionValueDeclaration);
 
     const jsiiSymbol = lookupJsiiSymbolFromNode(renderer.typeChecker, node.name);
     const isExportedTypeName = jsiiSymbol != null && jsiiSymbol.symbolType !== 'module';
@@ -576,7 +583,10 @@ export class GoVisitor extends DefaultVisitor<GoLanguageContext> {
     ]);
   }
 
-  public override methodSignature(node: ts.MethodSignature, renderer: AstRenderer<GoLanguageContext>): OTree {
+  public override methodSignature(
+    node: ts.MethodSignatureDeclaration,
+    renderer: AstRenderer<GoLanguageContext>,
+  ): OTree {
     const type = this.renderTypeNode(node.type, true, renderer);
     return new OTree(
       [
@@ -602,7 +612,7 @@ export class GoVisitor extends DefaultVisitor<GoLanguageContext> {
     );
   }
 
-  public override propertySignature(node: ts.PropertySignature, renderer: GoRenderer): OTree {
+  public override propertySignature(node: ts.PropertySignatureDeclaration, renderer: GoRenderer): OTree {
     if (renderer.currentContext.isInterface) {
       const type = this.renderTypeNode(node.type, true, renderer);
       const getter = new OTree([
@@ -658,7 +668,7 @@ export class GoVisitor extends DefaultVisitor<GoLanguageContext> {
       // `jsii.String("production")`. A parameter renders dereferenced (`*name`,
       // see goName at the bottom of this file), so the target is a value and
       // the RHS has to be one too — exactly the opposite of a property.
-      const target = symbol?.valueDeclaration;
+      const target = symbol && ts.valueDeclarationOf(symbol);
       const targetRendersAsPointer = target != null && ts.isPropertyDeclaration(target);
       return new OTree([
         renderer.convert(node.left),
@@ -763,11 +773,12 @@ export class GoVisitor extends DefaultVisitor<GoLanguageContext> {
     node: ts.ConstructorDeclaration,
     renderer: AstRenderer<GoLanguageContext>,
   ): OTree {
-    const className = node.parent.name
+    const parent = node.parent as ts.ClassLikeDeclaration;
+    const className = parent.name
       ? this.goName(
-          node.parent.name.text,
-          renderer.updateContext({ isExported: isExported(node.parent) }),
-          renderer.typeChecker.getSymbolAtLocation(node.parent.name),
+          parent.name.text,
+          renderer.updateContext({ isExported: isExported(parent) }),
+          renderer.typeChecker.getSymbolAtLocation(parent.name),
         )
       : 'anonymous';
 
@@ -794,9 +805,11 @@ export class GoVisitor extends DefaultVisitor<GoLanguageContext> {
 
   public override superCallExpression(node: ts.CallExpression, renderer: AstRenderer<GoLanguageContext>): OTree {
     // We're on a `super` call, so we must be extending a base class.
-    const base = findUp(node, ts.isConstructorDeclaration)!.parent.heritageClauses!.find(
-      (clause) => clause.token === ts.SyntaxKind.ExtendsKeyword,
-    )!.types[0].expression;
+    const classDeclaration = findUp(node, ts.isConstructorDeclaration)!.parent as ts.ClassLikeDeclaration;
+    const base = (
+      classDeclaration.heritageClauses!.find((clause) => clause.token === ts.SyntaxKind.ExtendsKeyword)!
+        .types[0] as ts.ExpressionWithTypeArguments
+    ).expression;
     const baseConstructor = ts.isPropertyAccessExpression(base)
       ? new OTree([
           renderer.convert(base.expression),
@@ -829,17 +842,19 @@ export class GoVisitor extends DefaultVisitor<GoLanguageContext> {
       return super.methodDeclaration(node, renderer);
     }
 
-    const className = node.parent.name
+    const parent = node.parent as ts.ClassLikeDeclaration;
+    const className = parent.name
       ? this.goName(
-          node.parent.name.text,
-          renderer.updateContext({ isExported: isExported(node.parent) }),
-          renderer.typeChecker.getSymbolAtLocation(node.parent.name),
+          parent.name.text,
+          renderer.updateContext({ isExported: isExported(parent) }),
+          renderer.typeChecker.getSymbolAtLocation(parent.name),
         )
       : 'anonymous';
 
     const returnType = determineReturnType(renderer.typeChecker, node);
     const goReturnType =
-      returnType && this.renderType(node.type ?? node, returnType.symbol, returnType, true, 'interface{}', renderer);
+      returnType &&
+      this.renderType(node.type ?? node, returnType.getSymbol(), returnType, true, 'interface{}', renderer);
 
     return new OTree(
       [
@@ -986,14 +1001,18 @@ export class GoVisitor extends DefaultVisitor<GoLanguageContext> {
     return Object.assign({}, old, update);
   }
 
-  private renderTypeNode(typeNode: ts.TypeNode | undefined, isPtr: boolean, renderer: GoRenderer): string {
+  private renderTypeNode(
+    typeNode: ts.TypeNode | ts.HeritageClauseElement | undefined,
+    isPtr: boolean,
+    renderer: GoRenderer,
+  ): string {
     if (!typeNode) {
       return '';
     }
     return this.renderType(
       typeNode,
-      renderer.typeChecker.getTypeFromTypeNode(typeNode).symbol,
-      renderer.typeOfType(typeNode),
+      renderer.typeChecker.getTypeFromTypeNode(typeNode as ts.TypeNode).getSymbol(),
+      renderer.typeOfType(typeNode as ts.TypeNode),
       isPtr,
       renderer.textOf(typeNode),
       renderer,
@@ -1064,8 +1083,9 @@ export class GoVisitor extends DefaultVisitor<GoLanguageContext> {
 
     const prev = this.idMap.get(cacheKey) ?? this.idMap.get(input);
 
+    const firstDeclaration = symbol && ts.declarationsOf(symbol)[0];
     const symbolExported =
-      symbol?.declarations?.[0] && ts.getCombinedModifierFlags(symbol?.declarations?.[0]) & ts.ModifierFlags.Export;
+      firstDeclaration && ts.getCombinedModifierFlags(firstDeclaration as ts.Declaration) & ts.ModifierFlags.Export;
 
     // For some reason we are considering a global flag here; that solves cases
     // where the type is being declared, but it doesn't solve cases where the
@@ -1157,7 +1177,7 @@ function wrapperOperand(node: ts.Node): ts.Expression | undefined {
   if (
     ts.isParenthesizedExpression(node) ||
     ts.isAsExpression(node) ||
-    ts.isTypeAssertionExpression(node) ||
+    ts.isTypeAssertion(node) ||
     ts.isNonNullExpression(node) ||
     ts.isSatisfiesExpression(node)
   ) {
@@ -1166,7 +1186,7 @@ function wrapperOperand(node: ts.Node): ts.Expression | undefined {
   return undefined;
 }
 
-function wrapPtrExpression(typeChecker: ts.TypeChecker, node: ts.Expression, unwrapped: OTree): OTree {
+function wrapPtrExpression(typeChecker: ts.Checker, node: ts.Expression, unwrapped: OTree): OTree {
   const type = typeOfExpression(typeChecker, node);
   const jsiiType = determineJsiiType(typeChecker, type);
   if (jsiiType.kind !== 'builtIn') {
@@ -1227,7 +1247,7 @@ function findUp<T extends ts.Node>(node: ts.Node, predicate: (node: ts.Node) => 
   return findUp(node.parent, predicate);
 }
 
-function symbolFor(typeChecker: ts.TypeChecker, node: ts.Node): ts.Symbol | undefined {
+function symbolFor(typeChecker: ts.Checker, node: ts.Node): ts.Symbol | undefined {
   if (ts.isIdentifier(node)) {
     return typeChecker.getSymbolAtLocation(node);
   }
@@ -1251,7 +1271,7 @@ function symbolFor(typeChecker: ts.TypeChecker, node: ts.Node): ts.Symbol | unde
  *
  * @returns true if the node corresponds to a pointer-value.
  */
-function isPointerValue(typeChecker: ts.TypeChecker, node: ts.Node): boolean {
+function isPointerValue(typeChecker: ts.Checker, node: ts.Node): boolean {
   const symbol = typeChecker.getSymbolAtLocation(node);
   if (symbol == null) {
     // Can't find symbol, assuming it's a pointer...
@@ -1265,5 +1285,5 @@ function isPointerValue(typeChecker: ts.TypeChecker, node: ts.Node): boolean {
   }
 
   // Now check if this is known pointer kind or not....
-  return ts.isParameter(node);
+  return ts.isParameterDeclaration(node);
 }

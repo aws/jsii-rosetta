@@ -29,7 +29,7 @@ jobs:
         id: setup_node_js
         uses: actions/setup-node@v6
         with:
-          node-version: "22"
+          node-version: "24"
           cache: yarn
       - name: Cache build outputs
         id: cache_build_outputs
@@ -160,7 +160,6 @@ jobs:
       fail-fast: false
       matrix:
         node-version:
-          - 22.x
           - 24.x
           - 26.x
   matrix-clear:

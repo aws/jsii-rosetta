@@ -1,5 +1,3 @@
-import * as ts from 'typescript';
-
 import { DefaultVisitor } from './default';
 import { determineJsiiType, JsiiType, analyzeObjectLiteral, ObjectLiteralStruct } from '../jsii/jsii-types';
 import { JsiiSymbol, simpleName, namespaceName } from '../jsii/jsii-utils';
@@ -10,6 +8,7 @@ import { AstRenderer } from '../renderer';
 import { SubmoduleReference } from '../submodule-reference';
 import { isReadOnly, matchAst, nodeOfType, quoteStringLiteral, visibility } from '../typescript/ast-utils';
 import { ImportStatement } from '../typescript/imports';
+import * as ts from '../typescript/ts';
 import { isEnumAccess, isStaticReadonlyAccess, determineReturnType } from '../typescript/types';
 import { fmap, setExtend } from '../util';
 
@@ -187,7 +186,7 @@ export class JavaVisitor extends DefaultVisitor<JavaContext> {
     );
   }
 
-  public override propertySignature(node: ts.PropertySignature, renderer: JavaRenderer): OTree {
+  public override propertySignature(node: ts.PropertySignatureDeclaration, renderer: JavaRenderer): OTree {
     const propertyType = this.renderTypeNode(node.type, renderer, 'Object');
     const propertyName = renderer.convert(node.name);
 
@@ -282,7 +281,7 @@ export class JavaVisitor extends DefaultVisitor<JavaContext> {
     return this.renderProcedure(node, renderer, node.name, this.renderType(node, retType, renderer, 'void'));
   }
 
-  public override methodSignature(node: ts.MethodSignature, renderer: JavaRenderer): OTree {
+  public override methodSignature(node: ts.MethodSignatureDeclaration, renderer: JavaRenderer): OTree {
     return new OTree(
       [
         this.renderTypeNode(node.type, renderer, 'void'),
@@ -532,7 +531,9 @@ export class JavaVisitor extends DefaultVisitor<JavaContext> {
     const hasBuilder = structType.kind !== 'local-struct';
 
     return new OTree(
-      hasBuilder ? [structType.type.symbol.name, '.builder()'] : ['new ', structType.type.symbol.name, '()'],
+      hasBuilder
+        ? [structType.type.getSymbol()!.name, '.builder()']
+        : ['new ', structType.type.getSymbol()!.name, '()'],
       [
         ...renderer.convertAll(node.properties),
         new OTree([renderer.mirrorNewlineBefore(node.properties[0])], [hasBuilder ? '.build()' : '']),
@@ -553,6 +554,13 @@ export class JavaVisitor extends DefaultVisitor<JavaContext> {
     return renderer.currentContext.inKeyValueList
       ? this.singlePropertyInJavaScriptObjectLiteralToJavaMap(node.name, node.name, renderer)
       : this.singlePropertyInJavaScriptObjectLiteralToFluentSetters(node.name, node.name, renderer);
+  }
+
+  public override qualifiedName(node: ts.QualifiedName, renderer: JavaRenderer): OTree {
+    // Suppress the qualifier if it is an alias for a module import, as for property accesses.
+    return this.dropPropertyAccesses.has(renderer.textOf(node.left)) || renderer.currentContext.discardPropertyAccess
+      ? renderer.convert(node.right)
+      : super.qualifiedName(node, renderer);
   }
 
   public override propertyAccessExpression(
@@ -706,7 +714,11 @@ export class JavaVisitor extends DefaultVisitor<JavaContext> {
     outputKeyword: string,
   ): Array<OTree | string | undefined> {
     const heritageClause = (node.heritageClauses ?? []).find((hc) => hc.token === heritageKeyword);
-    const superTypes = heritageClause ? heritageClause.types.map((t) => renderer.convert(t.expression)) : [];
+    const superTypes = heritageClause
+      ? heritageClause.types.map((t) =>
+          renderer.convert(ts.isExpressionWithTypeArguments(t) ? t.expression : t.typeName),
+        )
+      : [];
     return superTypes.length > 0 ? [` ${outputKeyword} `, new OTree([], superTypes, { separator: ', ' })] : [];
   }
 
