@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { get } from 'node:https';
 import { join } from 'node:path';
 import * as chalk from 'chalk';
-import { versionMajorMinor } from 'typescript';
+import { versionMajorMinor } from '#typescript';
 
 const SILENCE_ENV_VAR = 'JSII_SILENCE_SUPPORT_WARNING';
 const THIRTY_DAYS_IN_MILLIS = 2_592_000_000;

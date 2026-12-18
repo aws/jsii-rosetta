@@ -160,20 +160,6 @@ export function typeScriptSnippetFromVisibleSource(
 }
 
 /**
- * Construct a TypeScript snippet from literal source
- *
- * @deprecated Use `typeScriptSnippetFromVisibleSource`
- */
-export function typeScriptSnippetFromSource(
-  typeScriptSource: string,
-  location: SnippetLocation,
-  strict: boolean,
-  parameters: Record<string, string> = {},
-): TypeScriptSnippet {
-  return typeScriptSnippetFromVisibleSource(typeScriptSource, location, strict, parameters);
-}
-
-/**
  * Construct a TypeScript snippet from complete source
  *
  * Will parse parameters from a directive in the given source, and will

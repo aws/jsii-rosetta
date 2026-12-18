@@ -1,6 +1,6 @@
-import * as ts from 'typescript';
-
 import { allOfType, matchAst, nodeOfType, stringFromLiteral } from './ast-utils';
+import * as ts from './ts';
+
 import { JsiiSymbol, parentSymbol, lookupJsiiSymbolFromNode } from '../jsii/jsii-utils';
 import { AstRenderer } from '../renderer';
 import { SubmoduleReferenceMap } from '../submodule-reference';

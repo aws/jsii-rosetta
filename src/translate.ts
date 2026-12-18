@@ -1,6 +1,5 @@
 import * as path from 'node:path';
 import { inspect } from 'node:util';
-import * as ts from 'typescript';
 
 import { TARGET_LANGUAGES, TargetLanguage } from './languages';
 import { RecordReferencesVisitor } from './languages/record-references';
@@ -13,6 +12,7 @@ import { SubmoduleReference, SubmoduleReferenceMap } from './submodule-reference
 import { ORIGINAL_SNIPPET_KEY } from './tablets/schema';
 import { TranslatedSnippet } from './tablets/tablets';
 import { SyntaxKindCounter } from './typescript/syntax-kind-counter';
+import * as ts from './typescript/ts';
 import { TypeScriptCompiler, CompilationResult, BatchCompilationResult } from './typescript/ts-compiler';
 import { Spans } from './typescript/visible-spans';
 import { annotateStrictDiagnostic, File, hasStrictBranding, mkDict } from './util';
@@ -200,21 +200,19 @@ class InternalSnippetTranslator implements ISnippetTranslator {
     this.visibleSpans = Spans.visibleSpansFromSource(compilation.rootFile.text);
 
     // Find submodule references on explicit imports
-    this.submoduleReferences = SubmoduleReference.inSourceFile(
-      compilation.rootFile,
-      this.compilation.program.getTypeChecker(),
-    );
+    this.submoduleReferences = SubmoduleReference.inSourceFile(compilation.rootFile, this.compilation.checker);
 
     // This makes it about 5x slower, so only do it on demand
     // eslint-disable-next-line @typescript-eslint/prefer-nullish-coalescing
     this.tryCompile = (this.options.includeCompilerDiagnostics || snippet.strict) ?? false;
     if (this.tryCompile) {
       const program = this.compilation.program;
+      const fileName = this.compilation.rootFile.fileName;
       const diagnostics = [
-        ...neverThrowing(program.getGlobalDiagnostics)(),
-        ...neverThrowing(program.getSyntacticDiagnostics)(this.compilation.rootFile),
-        ...neverThrowing(program.getDeclarationDiagnostics)(this.compilation.rootFile),
-        ...neverThrowing(program.getSemanticDiagnostics)(this.compilation.rootFile),
+        ...neverThrowing('getGlobalDiagnostics', () => program.getGlobalDiagnostics()),
+        ...neverThrowing('getSyntacticDiagnostics', () => program.getSyntacticDiagnostics(fileName)),
+        ...neverThrowing('getDeclarationDiagnostics', () => program.getDeclarationDiagnostics(fileName)),
+        ...neverThrowing('getSemanticDiagnostics', () => program.getSemanticDiagnostics(fileName)),
       ];
 
       if (snippet.strict) {
@@ -237,7 +235,7 @@ class InternalSnippetTranslator implements ISnippetTranslator {
   public renderUsing(visitor: AstHandler<any>) {
     const converter = new AstRenderer(
       this.compilation.rootFile,
-      this.compilation.program.getTypeChecker(),
+      this.compilation.checker,
       visitor,
       this.options,
       // If we support transitive submodule access, don't provide a submodule reference map.
@@ -257,7 +255,7 @@ class InternalSnippetTranslator implements ISnippetTranslator {
     const visitor = new RecordReferencesVisitor(this.visibleSpans);
     const converter = new AstRenderer(
       this.compilation.rootFile,
-      this.compilation.program.getTypeChecker(),
+      this.compilation.checker,
       visitor,
       this.options,
       this.submoduleReferences,
@@ -293,6 +291,7 @@ export class SnippetTranslator extends InternalSnippetTranslator {
       snippet,
       {
         program: compilation.program,
+        checker: compilation.checker,
         rootFile: compilation.rootFiles[0],
       },
       options,
@@ -345,6 +344,7 @@ export class BatchSnippetTranslator {
         snippet,
         {
           program: this.compilation.program,
+          checker: this.compilation.checker,
           rootFile,
         },
         this.options,
@@ -361,27 +361,25 @@ export class BatchSnippetTranslator {
  * is here to avoid compiler crashes due to broken code examples that cause
  * the TypeScript compiler to hit a "Debug Failure".
  */
-function neverThrowing<A extends unknown[], R>(call: (...args: A) => readonly R[]): (...args: A) => readonly R[] {
-  return (...args: A) => {
-    try {
-      return call(...args);
-    } catch (err: any) {
-      const isExpectedTypescriptError = err.message.includes('Debug Failure');
+function neverThrowing<R>(name: string, call: () => readonly R[]): readonly R[] {
+  try {
+    return call();
+  } catch (err: any) {
+    const isExpectedTypescriptError = err.message.includes('Debug Failure');
 
-      if (!isExpectedTypescriptError) {
-        console.error(`Failed to execute ${call.name}: ${err}`);
-      }
-
-      return [];
+    if (!isExpectedTypescriptError) {
+      console.error(`Failed to execute ${name}: ${err}`);
     }
-  };
+
+    return [];
+  }
 }
 
 /**
  * Hide diagnostics that are rosetta-sourced if they are reported against a non-visible span
  */
 function filterVisibleDiagnostics(diags: readonly ts.Diagnostic[], visibleSpans: Spans): ts.Diagnostic[] {
-  return diags.filter((d) => d.source !== 'rosetta' || d.start === undefined || visibleSpans.containsPosition(d.start));
+  return diags.filter((d) => d.source !== 'rosetta' || visibleSpans.containsPosition(d.pos));
 }
 
 /**

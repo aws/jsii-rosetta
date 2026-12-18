@@ -1,12 +1,9 @@
-import * as ts from 'typescript';
+import * as ts from './typescript/ts';
 
-export type SubmoduleReferenceMap = ReadonlyMap<
-  ts.PropertyAccessExpression | ts.LeftHandSideExpression | ts.Identifier | ts.PrivateIdentifier,
-  SubmoduleReference
->;
+export type SubmoduleReferenceMap = ReadonlyMap<ts.Expression, SubmoduleReference>;
 
 export class SubmoduleReference {
-  public static inSourceFile(sourceFile: ts.SourceFile, typeChecker: ts.TypeChecker): SubmoduleReferenceMap {
+  public static inSourceFile(sourceFile: ts.SourceFile, typeChecker: ts.Checker): SubmoduleReferenceMap {
     const importDeclarations = sourceFile.statements
       .filter((stmt) => ts.isImportDeclaration(stmt))
       .flatMap((stmt) => importedSymbolsFrom(stmt as ts.ImportDeclaration, sourceFile, typeChecker));
@@ -16,16 +13,10 @@ export class SubmoduleReference {
 
   private static inNode(
     node: ts.Node,
-    typeChecker: ts.TypeChecker,
+    typeChecker: ts.Checker,
     importDeclarations: ReadonlySet<ts.Symbol>,
-    map = new Map<
-      ts.PropertyAccessExpression | ts.LeftHandSideExpression | ts.Identifier | ts.PrivateIdentifier,
-      SubmoduleReference
-    >(),
-  ): Map<
-    ts.PropertyAccessExpression | ts.LeftHandSideExpression | ts.Identifier | ts.PrivateIdentifier,
-    SubmoduleReference
-  > {
+    map = new Map<ts.Expression, SubmoduleReference>(),
+  ): Map<ts.Expression, SubmoduleReference> {
     if (ts.isPropertyAccessExpression(node)) {
       const [head, ...tail] = propertyPath(node);
       const symbol = typeChecker.getSymbolAtLocation(head.name);
@@ -60,13 +51,13 @@ export class SubmoduleReference {
 
   private constructor(
     public readonly root: ts.Symbol,
-    public readonly submoduleChain: ts.LeftHandSideExpression | ts.Identifier | ts.PrivateIdentifier,
+    public readonly submoduleChain: ts.Expression,
     public readonly path: readonly ts.Node[],
   ) {}
 
   public get lastNode(): ts.Node {
     if (this.path.length === 0) {
-      const node = this.root.valueDeclaration ?? this.root.declarations![0];
+      const node = ts.valueDeclarationOf(this.root) ?? ts.declarationsOf(this.root)[0];
       return ts.isNamespaceImport(node) || ts.isImportSpecifier(node) ? node.name : node;
     }
     return this.path[this.path.length - 1];
@@ -93,7 +84,7 @@ export class SubmoduleReference {
 function importedSymbolsFrom(
   decl: ts.ImportDeclaration,
   sourceFile: ts.SourceFile,
-  typeChecker: ts.TypeChecker,
+  typeChecker: ts.Checker,
 ): ts.Symbol[] {
   const { importClause } = decl;
 
@@ -136,8 +127,8 @@ function importedSymbolsFrom(
 }
 
 interface PathEntry {
-  readonly name: ts.Identifier | ts.PrivateIdentifier | ts.LeftHandSideExpression;
-  readonly expression: ts.LeftHandSideExpression;
+  readonly name: ts.Node;
+  readonly expression: ts.Expression;
 }
 
 function propertyPath(node: ts.PropertyAccessExpression): readonly PathEntry[] {
@@ -160,7 +151,7 @@ function propertyPath(node: ts.PropertyAccessExpression): readonly PathEntry[] {
  *
  * @returns true if the node likely refers to a namespace name.
  */
-function isLikelyNamespace(node: ts.Node, typeChecker: ts.TypeChecker): boolean {
+function isLikelyNamespace(node: ts.Node, typeChecker: ts.Checker): boolean {
   if (!ts.isIdentifier(node)) {
     return false;
   }
@@ -170,10 +161,10 @@ function isLikelyNamespace(node: ts.Node, typeChecker: ts.TypeChecker): boolean 
   const symbol = typeChecker.getSymbolAtLocation(node);
   if (symbol != null) {
     return (
-      symbol.declarations!.length > 0 &&
-      symbol.declarations!.every(
-        (decl) => ts.isModuleDeclaration(decl) || ts.isNamespaceExport(decl) || ts.isNamespaceImport(decl),
-      )
+      symbol.declarations.length > 0 &&
+      ts
+        .declarationsOf(symbol)
+        .every((decl) => ts.isModuleDeclaration(decl) || ts.isNamespaceExport(decl) || ts.isNamespaceImport(decl))
     );
   }
 

@@ -1,5 +1,3 @@
-import * as ts from 'typescript';
-
 import { TargetLanguage } from './languages';
 import { NO_SYNTAX, OTree, UnknownSyntax, Span } from './o-tree';
 import { SubmoduleReference, SubmoduleReferenceMap } from './submodule-reference';
@@ -12,7 +10,7 @@ import {
   scanText,
 } from './typescript/ast-utils';
 import { analyzeImportDeclaration, analyzeImportEquals, ImportStatement } from './typescript/imports';
-import { typeOfExpression, inferredTypeOfExpression } from './typescript/types';
+import * as ts from './typescript/ts';
 
 /**
  * Render a TypeScript AST to some other representation (encoded in OTrees)
@@ -28,7 +26,7 @@ export class AstRenderer<C> {
 
   public constructor(
     private readonly sourceFile: ts.SourceFile,
-    public readonly typeChecker: ts.TypeChecker,
+    public readonly typeChecker: ts.Checker,
     private readonly handler: AstHandler<C>,
     private readonly options: AstRendererOptions = {},
     public readonly submoduleReferences: SubmoduleReferenceMap = new Map(),
@@ -133,31 +131,6 @@ export class AstRenderer<C> {
     return this.sourceFile.text.substring(pos, end);
   }
 
-  /**
-   * Infer type of expression by the argument it is assigned to
-   *
-   * If the type of the expression can include undefined (if the value is
-   * optional), `undefined` will be removed from the union.
-   *
-   * (Will return undefined for object literals not unified with a declared type)
-   *
-   * @deprecated Use `inferredTypeOfExpression` instead
-   */
-  public inferredTypeOfExpression(node: ts.Expression) {
-    return inferredTypeOfExpression(this.typeChecker, node);
-  }
-
-  /**
-   * Type of expression from the text of the expression
-   *
-   * (Will return a map type for object literals)
-   *
-   * @deprecated Use `typeOfExpression` directly
-   */
-  public typeOfExpression(node: ts.Expression): ts.Type {
-    return typeOfExpression(this.typeChecker, node);
-  }
-
   public typeOfType(node: ts.TypeNode): ts.Type {
     return this.typeChecker.getTypeFromTypeNode(node);
   }
@@ -167,15 +140,11 @@ export class AstRenderer<C> {
   }
 
   public report(node: ts.Node, messageText: string, category: ts.DiagnosticCategory = ts.DiagnosticCategory.Error) {
-    this.diagnostics.push({
-      category,
-      code: 0,
-      source: 'rosetta',
-      messageText,
-      file: this.sourceFile,
-      start: node.getStart(this.sourceFile),
-      length: node.getWidth(this.sourceFile),
-    });
+    const pos = node.getStart(this.sourceFile);
+    const end = pos + node.getWidth(this.sourceFile);
+    this.diagnostics.push(
+      ts.sourceDiagnostic(this.sourceFile, pos, end, { category, code: 0, source: 'rosetta', text: messageText }),
+    );
   }
 
   public reportUnsupported(node: ts.Node, language: TargetLanguage | undefined): void {
@@ -282,6 +251,8 @@ export class AstRenderer<C> {
       case ts.SyntaxKind.PropertyAccessExpression:
         const submoduleReference = this.submoduleReferences?.get(tree as ts.PropertyAccessExpression);
         return visitor.propertyAccessExpression(tree as ts.PropertyAccessExpression, this, submoduleReference);
+      case ts.SyntaxKind.QualifiedName:
+        return visitor.qualifiedName(tree as ts.QualifiedName, this);
       case ts.SyntaxKind.AwaitExpression:
         return visitor.awaitExpression(tree as ts.AwaitExpression, this);
       case ts.SyntaxKind.CallExpression:
@@ -319,9 +290,9 @@ export class AstRenderer<C> {
       case ts.SyntaxKind.InterfaceDeclaration:
         return visitor.interfaceDeclaration(tree as ts.InterfaceDeclaration, this);
       case ts.SyntaxKind.PropertySignature:
-        return visitor.propertySignature(tree as ts.PropertySignature, this);
+        return visitor.propertySignature(tree as ts.PropertySignatureDeclaration, this);
       case ts.SyntaxKind.MethodSignature:
-        return visitor.methodSignature(tree as ts.MethodSignature, this);
+        return visitor.methodSignature(tree as ts.MethodSignatureDeclaration, this);
       case ts.SyntaxKind.AsExpression:
         return visitor.asExpression(tree as ts.AsExpression, this);
       case ts.SyntaxKind.PrefixUnaryExpression:
@@ -347,7 +318,6 @@ export class AstRenderer<C> {
       case ts.SyntaxKind.VoidExpression:
         return visitor.maskingVoidExpression(tree as ts.VoidExpression, this);
       case ts.SyntaxKind.JSDoc:
-      case ts.SyntaxKind.JSDocComment:
         return visitor.jsDoc(tree as ts.JSDoc, this);
       default:
         if (ts.isToken(tree)) {
@@ -466,10 +436,11 @@ export interface AstHandler<C> {
     context: AstRenderer<C>,
     submoduleReference: SubmoduleReference | undefined,
   ): OTree;
+  qualifiedName(node: ts.QualifiedName, context: AstRenderer<C>): OTree;
   awaitExpression(node: ts.AwaitExpression, context: AstRenderer<C>): OTree;
   callExpression(node: ts.CallExpression, context: AstRenderer<C>): OTree;
   expressionStatement(node: ts.ExpressionStatement, context: AstRenderer<C>): OTree;
-  token<A extends ts.SyntaxKind>(node: ts.Token<A>, context: AstRenderer<C>): OTree;
+  token<A extends ts.TokenSyntaxKind>(node: ts.Token<A>, context: AstRenderer<C>): OTree;
   objectLiteralExpression(node: ts.ObjectLiteralExpression, context: AstRenderer<C>): OTree;
   newExpression(node: ts.NewExpression, context: AstRenderer<C>): OTree;
   propertyAssignment(node: ts.PropertyAssignment, context: AstRenderer<C>): OTree;
@@ -486,8 +457,8 @@ export interface AstHandler<C> {
   computedPropertyName(node: ts.Expression, context: AstRenderer<C>): OTree;
   methodDeclaration(node: ts.MethodDeclaration, context: AstRenderer<C>): OTree;
   interfaceDeclaration(node: ts.InterfaceDeclaration, context: AstRenderer<C>): OTree;
-  propertySignature(node: ts.PropertySignature, context: AstRenderer<C>): OTree;
-  methodSignature(node: ts.MethodSignature, context: AstRenderer<C>): OTree;
+  propertySignature(node: ts.PropertySignatureDeclaration, context: AstRenderer<C>): OTree;
+  methodSignature(node: ts.MethodSignatureDeclaration, context: AstRenderer<C>): OTree;
   asExpression(node: ts.AsExpression, context: AstRenderer<C>): OTree;
   prefixUnaryExpression(node: ts.PrefixUnaryExpression, context: AstRenderer<C>): OTree;
   spreadElement(node: ts.SpreadElement, context: AstRenderer<C>): OTree;

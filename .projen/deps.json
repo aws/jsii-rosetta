@@ -106,11 +106,21 @@
       "type": "build"
     },
     {
+      "name": "typescript",
+      "version": "~6.0",
+      "type": "build"
+    },
+    {
       "name": "@jsii/check-node",
       "type": "runtime"
     },
     {
       "name": "@jsii/spec",
+      "type": "runtime"
+    },
+    {
+      "name": "@typescript/native",
+      "version": "npm:typescript@7.1.2",
       "type": "runtime"
     },
     {
@@ -132,7 +142,7 @@
     },
     {
       "name": "jsii",
-      "version": "~6.0.0",
+      "version": "7.1.0",
       "type": "runtime"
     },
     {
@@ -145,11 +155,6 @@
     },
     {
       "name": "stream-json",
-      "type": "runtime"
-    },
-    {
-      "name": "typescript",
-      "version": "~6.0",
       "type": "runtime"
     },
     {

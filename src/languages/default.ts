@@ -1,5 +1,3 @@
-import * as ts from 'typescript';
-
 import type { TargetLanguage } from './target-language';
 import { analyzeObjectLiteral, ObjectLiteralStruct } from '../jsii/jsii-types';
 import { isNamedLikeStruct, isJsiiProtocolType } from '../jsii/jsii-utils';
@@ -8,6 +6,7 @@ import { AstRenderer, AstHandler, nimpl, CommentSyntax } from '../renderer';
 import { SubmoduleReference } from '../submodule-reference';
 import { voidExpressionString } from '../typescript/ast-utils';
 import { ImportStatement } from '../typescript/imports';
+import * as ts from '../typescript/ts';
 import { inferredTypeOfExpression } from '../typescript/types';
 
 /**
@@ -112,6 +111,13 @@ export abstract class DefaultVisitor<C> implements AstHandler<C> {
   }
 
   /**
+   * A dotted type name, such as `cdk.SomeInterface` in an `implements` clause
+   */
+  public qualifiedName(node: ts.QualifiedName, context: AstRenderer<C>): OTree {
+    return new OTree([context.convert(node.left), '.', context.convert(node.right)]);
+  }
+
+  /**
    * Do some work on property accesses to translate common JavaScript-isms to language-specific idioms
    */
   public callExpression(node: ts.CallExpression, context: AstRenderer<C>): OTree {
@@ -148,7 +154,7 @@ export abstract class DefaultVisitor<C> implements AstHandler<C> {
     });
   }
 
-  public token<A extends ts.SyntaxKind>(node: ts.Token<A>, context: AstRenderer<C>): OTree {
+  public token<A extends ts.TokenSyntaxKind>(node: ts.Token<A>, context: AstRenderer<C>): OTree {
     return new OTree([context.textOf(node)]);
   }
 
@@ -174,7 +180,7 @@ export abstract class DefaultVisitor<C> implements AstHandler<C> {
       ts.isPropertyAssignment(p)
         ? isExpressionOfFunctionType(context.typeChecker, p.initializer)
         : ts.isShorthandPropertyAssignment(p)
-        ? isExpressionOfFunctionType(context.typeChecker, p.name)
+        ? isExpressionOfFunctionType(context.typeChecker, p.name as ts.Identifier)
         : false,
     );
 
@@ -291,11 +297,11 @@ export abstract class DefaultVisitor<C> implements AstHandler<C> {
     return this.notImplemented(node, context);
   }
 
-  public propertySignature(node: ts.PropertySignature, context: AstRenderer<C>): OTree {
+  public propertySignature(node: ts.PropertySignatureDeclaration, context: AstRenderer<C>): OTree {
     return this.notImplemented(node, context);
   }
 
-  public methodSignature(node: ts.MethodSignature, context: AstRenderer<C>): OTree {
+  public methodSignature(node: ts.MethodSignatureDeclaration, context: AstRenderer<C>): OTree {
     return this.notImplemented(node, context);
   }
 
@@ -392,7 +398,7 @@ const UNARY_OPS: { [op in ts.PrefixUnaryOperator]: string } = {
  * Array.isArray; // <- function type
  * ```
  */
-function isExpressionOfFunctionType(typeChecker: ts.TypeChecker, expr: ts.Expression) {
+function isExpressionOfFunctionType(typeChecker: ts.Checker, expr: ts.Expression) {
   const type = typeChecker.getTypeAtLocation(expr).getNonNullableType();
   return type.getCallSignatures().length > 0;
 }

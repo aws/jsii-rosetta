@@ -109,26 +109,8 @@ export class LanguageTablet {
     }
   }
 
-  /**
-   * Add all snippets from the given tablet into this one
-   *
-   * @deprecated Use `addTablets()` instead.
-   */
-  public addTranslationsFromTablet(tablet: LanguageTablet) {
-    this.addTranslationsFromTablets(tablet);
-  }
-
   public tryGetSnippet(key: string): TranslatedSnippet | undefined {
     return this.snippets[key];
-  }
-
-  /**
-   * Look up a single translation of a source snippet
-   *
-   * @deprecated Use `lookupTranslationBySource` instead.
-   */
-  public lookup(typeScriptSource: TypeScriptSnippet, language: TargetLanguage): Translation | undefined {
-    return this.lookupTranslationBySource(typeScriptSource, language);
   }
 
   /**

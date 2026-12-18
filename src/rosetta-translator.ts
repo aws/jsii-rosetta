@@ -75,26 +75,13 @@ export class RosettaTranslator {
     this.allowDirtyTranslations = options.allowDirtyTranslations ?? false;
   }
 
-  /**
-   * @deprecated use `addToCache` instead
-   */
-  public async loadCache(fileName: string) {
-    try {
-      await this.cache.load(fileName);
-    } catch (e: any) {
-      logging.warn(`Error reading cache ${fileName}: ${e.message}`);
-    }
-  }
-
   public async addToCache(filename: string) {
     const tab = await LanguageTablet.fromOptionalFile(filename);
-    this.cache.addTranslationsFromTablet(tab);
+    this.cache.addTranslationsFromTablets(tab);
   }
 
   public addTabletsToCache(...tablets: LanguageTablet[]) {
-    for (const tab of tablets) {
-      this.cache.addTranslationsFromTablet(tab);
-    }
+    this.cache.addTranslationsFromTablets(...tablets);
   }
 
   public hasCache() {
