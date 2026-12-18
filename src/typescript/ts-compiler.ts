@@ -12,7 +12,10 @@ export class TypeScriptCompiler {
   ): BatchCompilationResult {
     const files: Record<string, string> = {};
     const filenames = sources.map((source) => {
-      const filename = path.resolve(currentDirectory, source.filename.endsWith('.ts') ? source.filename : `${source.filename}.ts`);
+      const filename = path.resolve(
+        currentDirectory,
+        source.filename.endsWith('.ts') ? source.filename : `${source.filename}.ts`,
+      );
       // Append empty export to make each file a module with isolated scope.
       // Without this, TypeScript treats all files in the same compilation as scripts
       // sharing a global scope, causing "Cannot redeclare block-scoped variable" errors

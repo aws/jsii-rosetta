@@ -1,5 +1,3 @@
-import * as ts from '../typescript/ts';
-
 import type { TargetLanguage } from './target-language';
 import { analyzeObjectLiteral, ObjectLiteralStruct } from '../jsii/jsii-types';
 import { isNamedLikeStruct, isJsiiProtocolType } from '../jsii/jsii-utils';
@@ -8,6 +6,7 @@ import { AstRenderer, AstHandler, nimpl, CommentSyntax } from '../renderer';
 import { SubmoduleReference } from '../submodule-reference';
 import { voidExpressionString } from '../typescript/ast-utils';
 import { ImportStatement } from '../typescript/imports';
+import * as ts from '../typescript/ts';
 import { inferredTypeOfExpression } from '../typescript/types';
 
 /**

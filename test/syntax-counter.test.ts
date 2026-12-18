@@ -1,5 +1,5 @@
-import { SyntaxKind } from '../lib/typescript/ts';
 import { TestJsiiModule, DUMMY_JSII_CONFIG } from './testutil';
+import { SyntaxKind } from '../lib/typescript/ts';
 
 let assembly: TestJsiiModule;
 beforeAll(() => {

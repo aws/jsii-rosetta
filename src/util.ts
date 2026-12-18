@@ -1,7 +1,6 @@
 import { promises as fs } from 'node:fs';
-import * as ts from './typescript/ts';
-
 import { RosettaDiagnostic } from './translate';
+import * as ts from './typescript/ts';
 
 export function startsWithUppercase(x: string): boolean {
   return /^[A-Z]/.exec(x) != null;

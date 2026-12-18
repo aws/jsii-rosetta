@@ -1,5 +1,3 @@
-import * as ts from '../typescript/ts';
-
 import { DefaultVisitor } from './default';
 import { determineJsiiType, JsiiType, ObjectLiteralStruct } from '../jsii/jsii-types';
 import {
@@ -26,6 +24,7 @@ import {
   unescapeAndEscapeInterpolationBraces,
 } from '../typescript/ast-utils';
 import { ImportStatement } from '../typescript/imports';
+import * as ts from '../typescript/ts';
 import { parameterAcceptsUndefined } from '../typescript/types';
 import { startsWithUppercase, sortBy, groupBy, fmap } from '../util';
 
@@ -430,7 +429,9 @@ export class PythonVisitor extends DefaultVisitor<PythonLanguageContext> {
     }
 
     const structName =
-      structType.kind === 'struct' ? this.importedNameForType(structType.jsiiSym, node) : structType.type.getSymbol()!.name;
+      structType.kind === 'struct'
+        ? this.importedNameForType(structType.jsiiSym, node)
+        : structType.type.getSymbol()!.name;
 
     return this.renderObjectLiteralExpression(`${structName}(`, ')', true, node, context);
   }
@@ -570,7 +571,9 @@ export class PythonVisitor extends DefaultVisitor<PythonLanguageContext> {
     // List of booleans matching `allHeritage` array
     const isJsii = allHeritageClauses.map(
       (e) =>
-        fmap(context.typeOfExpression(ts.heritageTypeName(e) as ts.Expression), (type) => isJsiiProtocolType(context.typeChecker, type)) ?? false,
+        fmap(context.typeOfExpression(ts.heritageTypeName(e) as ts.Expression), (type) =>
+          isJsiiProtocolType(context.typeChecker, type),
+        ) ?? false,
     );
 
     const jsiiImplements = allHeritageClauses.filter((_, i) => isJsii[i]);

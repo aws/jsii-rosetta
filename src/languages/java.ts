@@ -1,5 +1,3 @@
-import * as ts from '../typescript/ts';
-
 import { DefaultVisitor } from './default';
 import { determineJsiiType, JsiiType, analyzeObjectLiteral, ObjectLiteralStruct } from '../jsii/jsii-types';
 import { JsiiSymbol, simpleName, namespaceName } from '../jsii/jsii-utils';
@@ -10,6 +8,7 @@ import { AstRenderer } from '../renderer';
 import { SubmoduleReference } from '../submodule-reference';
 import { isReadOnly, matchAst, nodeOfType, quoteStringLiteral, visibility } from '../typescript/ast-utils';
 import { ImportStatement } from '../typescript/imports';
+import * as ts from '../typescript/ts';
 import { isEnumAccess, isStaticReadonlyAccess, determineReturnType } from '../typescript/types';
 import { fmap, setExtend } from '../util';
 

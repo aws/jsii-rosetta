@@ -1,10 +1,10 @@
 import * as spec from '@jsii/spec';
 import { symbolIdentifier } from 'jsii/common';
-import * as ts from '../typescript/ts';
 
 import { findTypeLookupAssembly, reportUnresolvedSymbolId, resolveSymbolIdFqn, TypeLookupAssembly } from './assemblies';
 import { ObjectLiteralStruct } from './jsii-types';
 import { AstRenderer } from '../renderer';
+import * as ts from '../typescript/ts';
 import { typeContainsUndefined } from '../typescript/types';
 import { fmap } from '../util';
 

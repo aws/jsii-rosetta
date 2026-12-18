@@ -1,6 +1,6 @@
+import { hasAnyFlag, analyzeStructType, JsiiSymbol } from './jsii-utils';
 import * as ts from '../typescript/ts';
 
-import { hasAnyFlag, analyzeStructType, JsiiSymbol } from './jsii-utils';
 import { inferredTypeOfExpression, BuiltInType, builtInTypeName, mapElementType } from '../typescript/types';
 
 // eslint-disable-next-line prettier/prettier

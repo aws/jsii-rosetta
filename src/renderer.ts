@@ -1,5 +1,3 @@
-import * as ts from './typescript/ts';
-
 import { TargetLanguage } from './languages';
 import { NO_SYNTAX, OTree, UnknownSyntax, Span } from './o-tree';
 import { SubmoduleReference, SubmoduleReferenceMap } from './submodule-reference';
@@ -12,6 +10,7 @@ import {
   scanText,
 } from './typescript/ast-utils';
 import { analyzeImportDeclaration, analyzeImportEquals, ImportStatement } from './typescript/imports';
+import * as ts from './typescript/ts';
 import { typeOfExpression, inferredTypeOfExpression } from './typescript/types';
 
 /**
@@ -169,7 +168,9 @@ export class AstRenderer<C> {
   public report(node: ts.Node, messageText: string, category: ts.DiagnosticCategory = ts.DiagnosticCategory.Error) {
     const pos = node.getStart(this.sourceFile);
     const end = pos + node.getWidth(this.sourceFile);
-    this.diagnostics.push(ts.sourceDiagnostic(this.sourceFile, pos, end, { category, code: 0, source: 'rosetta', text: messageText }));
+    this.diagnostics.push(
+      ts.sourceDiagnostic(this.sourceFile, pos, end, { category, code: 0, source: 'rosetta', text: messageText }),
+    );
   }
 
   public reportUnsupported(node: ts.Node, language: TargetLanguage | undefined): void {

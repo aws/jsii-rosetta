@@ -1,5 +1,3 @@
-import * as ts from '../typescript/ts';
-
 import { DefaultVisitor } from './default';
 import { TargetLanguage } from './target-language';
 import { determineJsiiType, JsiiType, ObjectLiteralStruct } from '../jsii/jsii-types';
@@ -19,6 +17,7 @@ import {
   findEnclosingClassDeclaration,
 } from '../typescript/ast-utils';
 import { ImportStatement } from '../typescript/imports';
+import * as ts from '../typescript/ts';
 import {
   typeContainsUndefined,
   parameterAcceptsUndefined,

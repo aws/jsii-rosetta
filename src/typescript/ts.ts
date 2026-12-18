@@ -27,8 +27,7 @@ const astModule: typeof astTypes = nativeRequire('#typescript/ast');
 const syncModule: typeof syncTypes = nativeRequire('#typescript/sync');
 
 export const { SyntaxKind, ModifierFlags, ScriptKind, ScriptTarget } = astModule;
-export const { TypeFlags, SymbolFlags, ObjectFlags, DiagnosticCategory, ModuleKind, ModuleResolutionKind } =
-  syncModule;
+export const { TypeFlags, SymbolFlags, ObjectFlags, DiagnosticCategory, ModuleKind, ModuleResolutionKind } = syncModule;
 export const { getNameOfDeclaration } = astModule;
 
 export function getCombinedModifierFlags(node: astTypes.Node): astTypes.ModifierFlags {
@@ -199,7 +198,11 @@ export function sourceDiagnostic(
  */
 export function sortAndDeduplicateDiagnostics(diagnostics: readonly syncTypes.Diagnostic[]): syncTypes.Diagnostic[] {
   const compare = (a: syncTypes.Diagnostic, b: syncTypes.Diagnostic) =>
-    (a.fileName ?? '').localeCompare(b.fileName ?? '') || a.pos - b.pos || a.end - b.end || a.code - b.code || a.text.localeCompare(b.text);
+    (a.fileName ?? '').localeCompare(b.fileName ?? '') ||
+    a.pos - b.pos ||
+    a.end - b.end ||
+    a.code - b.code ||
+    a.text.localeCompare(b.text);
   const sorted = [...diagnostics].sort(compare);
   return sorted.filter((diagnostic, i) => i === 0 || compare(sorted[i - 1], diagnostic) !== 0);
 }

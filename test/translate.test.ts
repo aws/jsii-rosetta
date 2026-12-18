@@ -137,9 +137,7 @@ test('rejects function declarations in object literals', () => {
   });
   subject.renderUsing(new PythonVisitor());
 
-  expect(subject.diagnostics[0].text).toContain(
-    'Use of MethodDeclaration in an object literal is not supported',
-  );
+  expect(subject.diagnostics[0].text).toContain('Use of MethodDeclaration in an object literal is not supported');
 });
 
 test('completeSource does not impact the snippet key', () => {

@@ -1,7 +1,6 @@
 // import { JsiiSymbol, simpleName, namespaceName } from '../jsii/jsii-utils';
 // import { jsiiTargetParameter } from '../jsii/packages';
 import { AssertionError } from 'node:assert';
-import * as ts from '../typescript/ts';
 
 import { DefaultVisitor } from './default';
 import { TargetLanguage } from './target-language';
@@ -12,6 +11,7 @@ import { AstRenderer } from '../renderer';
 import { SubmoduleReference } from '../submodule-reference';
 import { isExported, isPublic, isPrivate, isReadOnly, isStatic } from '../typescript/ast-utils';
 import { analyzeImportDeclaration, ImportStatement } from '../typescript/imports';
+import * as ts from '../typescript/ts';
 import {
   determineReturnType,
   inferMapElementType,

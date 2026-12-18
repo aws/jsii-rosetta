@@ -1,9 +1,8 @@
-import * as ts from '../typescript/ts';
-
 import { TargetLanguage } from './target-language';
 import { OTree } from '../o-tree';
 import { AstRenderer, AstHandler, nimpl, CommentSyntax } from '../renderer';
 import { ImportStatement } from '../typescript/imports';
+import * as ts from '../typescript/ts';
 
 export class VisualizeAstVisitor implements AstHandler<void> {
   public readonly language = TargetLanguage.VISUALIZE;

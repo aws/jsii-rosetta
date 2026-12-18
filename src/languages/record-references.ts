@@ -1,5 +1,3 @@
-import * as ts from '../typescript/ts';
-
 import { DefaultVisitor } from './default';
 import { RECORD_REFERENCES_VERSION } from './record-references-version';
 import { lookupJsiiSymbol } from '../jsii/jsii-utils';
@@ -7,6 +5,7 @@ import { TargetLanguage } from '../languages/target-language';
 import { OTree, NO_SYNTAX } from '../o-tree';
 import { AstRenderer } from '../renderer';
 import { SubmoduleReference } from '../submodule-reference';
+import * as ts from '../typescript/ts';
 import { Spans } from '../typescript/visible-spans';
 
 // eslint-disable-next-line @typescript-eslint/no-empty-interface

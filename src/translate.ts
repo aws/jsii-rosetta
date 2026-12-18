@@ -1,6 +1,5 @@
 import * as path from 'node:path';
 import { inspect } from 'node:util';
-import * as ts from './typescript/ts';
 
 import { TARGET_LANGUAGES, TargetLanguage } from './languages';
 import { RecordReferencesVisitor } from './languages/record-references';
@@ -13,6 +12,7 @@ import { SubmoduleReference, SubmoduleReferenceMap } from './submodule-reference
 import { ORIGINAL_SNIPPET_KEY } from './tablets/schema';
 import { TranslatedSnippet } from './tablets/tablets';
 import { SyntaxKindCounter } from './typescript/syntax-kind-counter';
+import * as ts from './typescript/ts';
 import { TypeScriptCompiler, CompilationResult, BatchCompilationResult } from './typescript/ts-compiler';
 import { Spans } from './typescript/visible-spans';
 import { annotateStrictDiagnostic, File, hasStrictBranding, mkDict } from './util';
@@ -200,10 +200,7 @@ class InternalSnippetTranslator implements ISnippetTranslator {
     this.visibleSpans = Spans.visibleSpansFromSource(compilation.rootFile.text);
 
     // Find submodule references on explicit imports
-    this.submoduleReferences = SubmoduleReference.inSourceFile(
-      compilation.rootFile,
-      this.compilation.checker,
-    );
+    this.submoduleReferences = SubmoduleReference.inSourceFile(compilation.rootFile, this.compilation.checker);
 
     // This makes it about 5x slower, so only do it on demand
     // eslint-disable-next-line @typescript-eslint/prefer-nullish-coalescing
