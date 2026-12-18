@@ -40,7 +40,8 @@ The current status of `jsii-rosetta` releases is:
 
 | Release | Status      | EOS        | Comment                                                                                                 |
 | ------- | ----------- | ---------- | ------------------------------------------------------------------------------------------------------- |
-| `6.0.x` | Current     | TBD        | ![npm](https://img.shields.io/npm/v/jsii-rosetta/v6.0-latest?label=jsii-rosetta%40v6.0-latest&logo=npm) |
+| `7.1.x` | Current     | TBD        | ![npm](https://img.shields.io/npm/v/jsii-rosetta/v7.1-latest?label=jsii-rosetta%40v7.1-latest&logo=npm) |
+| `6.0.x` | Maintenance | 2027-12-31 | ![npm](https://img.shields.io/npm/v/jsii-rosetta/v6.0-latest?label=jsii-rosetta%40v6.0-latest&logo=npm) |
 | `5.9.x` | Maintenance | 2027-01-01 | ![npm](https://img.shields.io/npm/v/jsii-rosetta/v5.9-latest?label=jsii-rosetta%40v5.9-latest&logo=npm) |
 
 ## :gear: Contributing

@@ -25,6 +25,7 @@ export const SUPPORT_POLICY: ReleasesDocument = {
     '5.7': new Date('2025-09-15'),
     '5.8': new Date('2026-02-15'),
     '5.9': new Date('2027-01-01'),
+    '6.0': new Date('2027-12-31'),
   },
 };
 
