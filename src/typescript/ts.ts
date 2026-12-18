@@ -148,6 +148,21 @@ export function heritageTypeName(type: astTypes.HeritageClauseElement): astTypes
 }
 
 /**
+ * A view of a qualified name (`a.B`) as the property access TypeScript 6 parsed it as. Every other property reads
+ * through to the qualified name.
+ */
+export function qualifiedNameAsPropertyAccess(name: astTypes.QualifiedName): astTypes.PropertyAccessExpression {
+  const overrides: Record<string | symbol, unknown> = {
+    kind: SyntaxKind.PropertyAccessExpression,
+    expression: name.left,
+    name: name.right,
+  };
+  return new Proxy(name, {
+    get: (target, key) => (key in overrides ? overrides[key] : Reflect.get(target, key, target)),
+  }) as unknown as astTypes.PropertyAccessExpression;
+}
+
+/**
  * A diagnostic for a span of a source file, with what the diagnostic formatter needs to print the code around it.
  * Like TypeScript, it shows the first two and the last two lines of a span of more than five lines.
  */

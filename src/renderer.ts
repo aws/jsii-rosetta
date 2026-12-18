@@ -276,6 +276,11 @@ export class AstRenderer<C> {
       case ts.SyntaxKind.PropertyAccessExpression:
         const submoduleReference = this.submoduleReferences?.get(tree as ts.PropertyAccessExpression);
         return visitor.propertyAccessExpression(tree as ts.PropertyAccessExpression, this, submoduleReference);
+      case ts.SyntaxKind.QualifiedName: {
+        // TypeScript 7 parses `a.B` in an `implements` clause as a qualified name, where TypeScript 6 had a property access.
+        const access = ts.qualifiedNameAsPropertyAccess(tree as ts.QualifiedName);
+        return visitor.propertyAccessExpression(access, this, this.submoduleReferences?.get(access));
+      }
       case ts.SyntaxKind.AwaitExpression:
         return visitor.awaitExpression(tree as ts.AwaitExpression, this);
       case ts.SyntaxKind.CallExpression:
