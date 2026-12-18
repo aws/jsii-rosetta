@@ -1,6 +1,6 @@
 import * as spec from '@jsii/spec';
 import { symbolIdentifier } from 'jsii/common';
-import * as ts from 'typescript';
+import * as ts from '../typescript/ts';
 
 import { findTypeLookupAssembly, reportUnresolvedSymbolId, resolveSymbolIdFqn, TypeLookupAssembly } from './assemblies';
 import { ObjectLiteralStruct } from './jsii-types';
@@ -17,12 +17,12 @@ export function analyzeStructType(typeChecker: ts.TypeChecker, type: ts.Type): O
   if (
     !type.isClassOrInterface() ||
     !hasAllFlags(type.objectFlags, ts.ObjectFlags.Interface) ||
-    !isNamedLikeStruct(type.symbol.name)
+    !isNamedLikeStruct(type.getSymbol()!.name)
   ) {
     return false;
   }
 
-  const jsiiSym = lookupJsiiSymbol(typeChecker, type.symbol);
+  const jsiiSym = lookupJsiiSymbol(typeChecker, type.getSymbol()!);
   if (jsiiSym) {
     return { kind: 'struct', type, jsiiSym };
   }
@@ -70,14 +70,15 @@ export function isJsiiProtocolType(typeChecker: ts.TypeChecker, type: ts.Type): 
     return false;
   }
 
-  const sym = lookupJsiiSymbol(typeChecker, type.symbol);
+  const typeSymbol = type.getSymbol()!;
+  const sym = lookupJsiiSymbol(typeChecker, typeSymbol);
   if (!sym) {
     return false;
   }
 
   if (!sym.sourceAssembly) {
     // No source assembly, so this is a 'fake-from-jsii' type
-    return !isNamedLikeStruct(type.symbol.name);
+    return !isNamedLikeStruct(typeSymbol.name);
   }
 
   const jsiiType = resolveJsiiSymbolType(sym);
@@ -107,9 +108,9 @@ export function propertiesOfStruct(type: ts.Type, context: AstRenderer<any>): St
         let questionMark = false;
 
         const propSymbol = type.getProperty(s.name)!;
-        const symbolDecl = propSymbol.valueDeclaration ?? propSymbol.declarations![0];
+        const symbolDecl = ts.valueDeclarationOf(propSymbol) ?? ts.declarationsOf(propSymbol)[0];
         if (ts.isPropertyDeclaration(symbolDecl) || ts.isPropertySignature(symbolDecl)) {
-          questionMark = symbolDecl.questionToken !== undefined;
+          questionMark = ts.hasQuestionToken(symbolDecl);
           propType = symbolDecl.type && context.typeOfType(symbolDecl.type);
         }
 
@@ -195,7 +196,7 @@ export function lookupJsiiSymbol(typeChecker: ts.TypeChecker, sym: ts.Symbol): J
     sym = typeChecker.getAliasedSymbol(sym);
   }
 
-  const decl: ts.Node | undefined = sym.declarations?.[0];
+  const decl: ts.Node | undefined = ts.declarationsOf(sym)[0];
   if (!decl) {
     return undefined;
   }

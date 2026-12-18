@@ -1,4 +1,4 @@
-import { SyntaxKind } from 'typescript';
+import { SyntaxKind } from '../lib/typescript/ts';
 import { TestJsiiModule, DUMMY_JSII_CONFIG } from './testutil';
 
 let assembly: TestJsiiModule;

@@ -308,6 +308,7 @@
             "tar",
             "ts-jest",
             "ts-node",
+            "@typescript/native",
             "@xmldom/xmldom",
             "chalk",
             "commonmark",

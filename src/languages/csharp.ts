@@ -1,4 +1,4 @@
-import * as ts from 'typescript';
+import * as ts from '../typescript/ts';
 
 import { DefaultVisitor } from './default';
 import { TargetLanguage } from './target-language';
@@ -218,7 +218,7 @@ export class CSharpVisitor extends DefaultVisitor<CSharpLanguageContext> {
   ): OTree {
     const methodName = opts.isConstructor
       ? findEnclosingClassDeclaration(node)?.name?.text ?? 'MyClass'
-      : renderer.updateContext({ propertyOrMethod: true }).convert(node.name);
+      : renderer.updateContext({ propertyOrMethod: true }).convert((node as { name?: ts.Node }).name);
 
     const retType = determineReturnType(renderer.typeChecker, node);
     const returnType = opts.isConstructor ? '' : this.renderType(node, retType, false, 'void', renderer);
@@ -265,7 +265,7 @@ export class CSharpVisitor extends DefaultVisitor<CSharpLanguageContext> {
           vis,
           isReadOnly(node) ? ' readonly' : '',
           ' ',
-          this.renderTypeNode(node.type, node.questionToken !== undefined, renderer),
+          this.renderTypeNode(node.type, ts.hasQuestionToken(node), renderer),
           ' ',
           renderer.updateContext({ propertyOrMethod }).convert(node.name),
           ...(node.initializer ? [' = ', renderer.convert(node.initializer)] : []),
@@ -281,7 +281,7 @@ export class CSharpVisitor extends DefaultVisitor<CSharpLanguageContext> {
       [
         vis,
         ' ',
-        this.renderTypeNode(node.type, node.questionToken !== undefined, renderer),
+        this.renderTypeNode(node.type, ts.hasQuestionToken(node), renderer),
         ' ',
         renderer.updateContext({ propertyOrMethod }).convert(node.name),
         ' ',
@@ -364,7 +364,7 @@ export class CSharpVisitor extends DefaultVisitor<CSharpLanguageContext> {
     for (let current: ts.Node | undefined = node.parent; current != null; current = current.parent) {
       if (
         ts.isFunctionLike(current) &&
-        current.parameters.some((p) => ts.isIdentifier(p.name) && p.name.text === renderedName)
+        current.parameters.some((p) => ts.isParameter(p) && ts.isIdentifier(p.name) && p.name.text === renderedName)
       ) {
         return true;
       }
@@ -390,7 +390,7 @@ export class CSharpVisitor extends DefaultVisitor<CSharpLanguageContext> {
     return new OTree(
       [
         !renderer.currentContext.inRegularInterface ? `${visibility(node)} ` : NO_SYNTAX,
-        this.renderTypeNode(node.type, node.questionToken !== undefined, renderer),
+        this.renderTypeNode(node.type, ts.hasQuestionToken(node), renderer),
         ' ',
         renderer.updateContext({ propertyOrMethod: true }).convert(node.name),
         ' ',
@@ -481,7 +481,7 @@ export class CSharpVisitor extends DefaultVisitor<CSharpLanguageContext> {
     structType: ObjectLiteralStruct,
     renderer: CSharpRenderer,
   ): OTree {
-    return new OTree(['new ', structType.type.symbol.name, ' { '], renderer.convertAll(node.properties), {
+    return new OTree(['new ', structType.type.getSymbol()!.name, ' { '], renderer.convertAll(node.properties), {
       suffix: renderer.mirrorNewlineBefore(node.properties[0], '}', ' '),
       separator: ', ',
       indent: 4,
@@ -713,7 +713,7 @@ export class CSharpVisitor extends DefaultVisitor<CSharpLanguageContext> {
 
   private classHeritage(node: ts.ClassDeclaration | ts.InterfaceDeclaration, renderer: CSharpRenderer) {
     const heritage = flat(Array.from(node.heritageClauses ?? []).map((h) => Array.from(h.types))).map((t) =>
-      renderer.convert(t.expression),
+      renderer.convert(ts.heritageTypeName(t)),
     );
 
     return heritage.length > 0 ? [' : ', new OTree([], heritage, { separator: ', ' })] : [];

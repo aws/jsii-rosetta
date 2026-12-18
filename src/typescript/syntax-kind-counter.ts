@@ -1,4 +1,4 @@
-import * as ts from 'typescript';
+import * as ts from './ts';
 
 import { Spans } from './visible-spans';
 
@@ -22,6 +22,6 @@ export class SyntaxKindCounter {
     // The two recursive options produce differing results. `ts.forEachChild()` ignores some unimportant kinds.
     // `node.getChildren()` goes through all syntax kinds.
     // see: https://basarat.gitbook.io/typescript/overview/ast/ast-tip-children
-    ts.forEachChild(node, (x) => this.countNode(x));
+    node.forEachChild((x) => this.countNode(x));
   }
 }

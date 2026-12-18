@@ -1,4 +1,4 @@
-import * as ts from 'typescript';
+import * as ts from '../typescript/ts';
 
 import { DefaultVisitor } from './default';
 import { determineJsiiType, JsiiType, ObjectLiteralStruct } from '../jsii/jsii-types';
@@ -209,7 +209,7 @@ export class PythonVisitor extends DefaultVisitor<PythonLanguageContext> {
     return nimpl(node.node, context);
   }
 
-  public override token<A extends ts.SyntaxKind>(node: ts.Token<A>, context: PythonVisitorContext): OTree {
+  public override token<A extends ts.TokenSyntaxKind>(node: ts.Token<A>, context: PythonVisitorContext): OTree {
     const text = context.textOf(node);
     const mapped = TOKEN_REWRITES[text];
     if (mapped) {
@@ -264,11 +264,11 @@ export class PythonVisitor extends DefaultVisitor<PythonLanguageContext> {
 
   // tslint:disable-next-line:max-line-length
   public functionLike(
-    node: ts.FunctionLikeDeclarationBase,
+    node: ts.FunctionLikeDeclaration,
     context: PythonVisitorContext,
     opts: { isConstructor?: boolean } = {},
   ): OTree {
-    const methodName = opts.isConstructor ? '__init__' : renderTree(context.convert(node.name));
+    const methodName = opts.isConstructor ? '__init__' : renderTree(context.convert((node as { name?: ts.Node }).name));
 
     const [paramDecls, explodedParameter] = this.convertFunctionCallParameters(node.parameters, context);
 
@@ -319,7 +319,7 @@ export class PythonVisitor extends DefaultVisitor<PythonLanguageContext> {
         this.convertFunctionCallArguments(
           node.arguments,
           context,
-          signature?.parameters?.map((p) => p.valueDeclaration as ts.ParameterDeclaration),
+          signature?.getParameters().map((p) => ts.valueDeclarationOf(p) as ts.ParameterDeclaration),
         ),
         ')',
       ],
@@ -430,7 +430,7 @@ export class PythonVisitor extends DefaultVisitor<PythonLanguageContext> {
     }
 
     const structName =
-      structType.kind === 'struct' ? this.importedNameForType(structType.jsiiSym, node) : structType.type.symbol.name;
+      structType.kind === 'struct' ? this.importedNameForType(structType.jsiiSym, node) : structType.type.getSymbol()!.name;
 
     return this.renderObjectLiteralExpression(`${structName}(`, ')', true, node, context);
   }
@@ -507,7 +507,7 @@ export class PythonVisitor extends DefaultVisitor<PythonLanguageContext> {
     // Dict keys stay unescaped; the value identifier still gets keyword escaping.
     const keyName =
       context.currentContext.inMap && !context.currentContext.renderObjectLiteralAsKeywords
-        ? mangleIdentifier(node.name.text, false)
+        ? mangleIdentifier((node.name as ts.Identifier).text, false)
         : context.convert(node.name);
 
     return new OTree([before, keyName, mid, context.convert(node.name)], [], { canBreakLine: true });
@@ -570,7 +570,7 @@ export class PythonVisitor extends DefaultVisitor<PythonLanguageContext> {
     // List of booleans matching `allHeritage` array
     const isJsii = allHeritageClauses.map(
       (e) =>
-        fmap(context.typeOfExpression(e.expression), (type) => isJsiiProtocolType(context.typeChecker, type)) ?? false,
+        fmap(context.typeOfExpression(ts.heritageTypeName(e) as ts.Expression), (type) => isJsiiProtocolType(context.typeChecker, type)) ?? false,
     );
 
     const jsiiImplements = allHeritageClauses.filter((_, i) => isJsii[i]);
@@ -585,11 +585,11 @@ export class PythonVisitor extends DefaultVisitor<PythonLanguageContext> {
 
     const ret = new OTree(
       [
-        ...jsiiImplements.flatMap((i) => ['@jsii.implements(', context.convert(i.expression), ')\n']),
+        ...jsiiImplements.flatMap((i) => ['@jsii.implements(', context.convert(ts.heritageTypeName(i)), ')\n']),
         'class ',
         node.name ? context.textOf(node.name) : '???',
         hasHeritage ? '(' : '',
-        ...inlineHeritage.map((t) => context.convert(t.expression)),
+        ...inlineHeritage.map((t) => context.convert(ts.heritageTypeName(t))),
         hasHeritage ? ')' : '',
         ': ',
       ],

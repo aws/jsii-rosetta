@@ -1,21 +1,18 @@
-import * as ts from 'typescript';
+import * as path from 'node:path';
+import * as ts from './ts';
 
 export class TypeScriptCompiler {
-  private readonly realHost = ts.createCompilerHost(STANDARD_COMPILER_OPTIONS, true);
-
   /**
-   * A compiler-scoped cache to avoid having to re-parse the same library files for every compilation
+   * Compile source files that only exist in memory. Modules they import are read from disk, relative to
+   * `currentDirectory`.
    */
-  private readonly fileCache = new Map<string, ts.SourceFile | undefined>();
-
   public compileBatchInMemory(
     sources: Array<{ filename: string; contents: string }>,
-    currentDirectory?: string,
+    currentDirectory: string = process.cwd(),
   ): BatchCompilationResult {
-    const filenames = sources.map((s) => (s.filename.endsWith('.ts') ? s.filename : s.filename + '.ts'));
-    const sourceFiles = new Map<string, string>();
-
-    for (const [i, source] of sources.entries()) {
+    const files: Record<string, string> = {};
+    const filenames = sources.map((source) => {
+      const filename = path.resolve(currentDirectory, source.filename.endsWith('.ts') ? source.filename : `${source.filename}.ts`);
       // Append empty export to make each file a module with isolated scope.
       // Without this, TypeScript treats all files in the same compilation as scripts
       // sharing a global scope, causing "Cannot redeclare block-scoped variable" errors
@@ -24,15 +21,11 @@ export class TypeScriptCompiler {
       // that would break relative import paths within snippets.
       // Appended (not prepended) to preserve line numbers for error reporting.
       // Hide the export statement from translation since it's synthetic
-      sourceFiles.set(filenames[i], `${source.contents}\n/// !hide\nexport {};\n/// !show\n`);
-    }
-
-    const host = this.createInMemoryCompilerHost(sourceFiles, currentDirectory);
-    const program = ts.createProgram({
-      rootNames: filenames,
-      options: STANDARD_COMPILER_OPTIONS,
-      host,
+      files[filename] = `${source.contents}\n/// !hide\nexport {};\n/// !show\n`;
+      return filename;
     });
+
+    const { program, checker } = ts.createInMemoryProgram(filenames, files, STANDARD_COMPILER_OPTIONS);
 
     const rootFiles = filenames.map((filename) => {
       const rootFile = program.getSourceFile(filename);
@@ -42,56 +35,24 @@ export class TypeScriptCompiler {
       return rootFile;
     });
 
-    return { program, rootFiles };
-  }
-
-  private createInMemoryCompilerHost(sourceFiles: Map<string, string>, currentDirectory?: string): ts.CompilerHost {
-    const realHost = this.realHost;
-    const parsedSources = new Map<string, ts.SourceFile>();
-
-    for (const [filename, contents] of sourceFiles) {
-      parsedSources.set(filename, ts.createSourceFile(filename, contents, ts.ScriptTarget.Latest));
-    }
-
-    return {
-      ...realHost,
-      fileExists: (filePath) =>
-        sourceFiles.has(filePath) || this.fileCache.has(filePath) || realHost.fileExists(filePath),
-      getCurrentDirectory: currentDirectory != null ? () => currentDirectory : realHost.getCurrentDirectory,
-      getSourceFile: (fileName, languageVersion, onError, shouldCreateNewSourceFile) => {
-        const parsed = parsedSources.get(fileName);
-        if (parsed) {
-          return parsed;
-        }
-
-        const existing = this.fileCache.get(fileName);
-        if (existing) {
-          return existing;
-        }
-
-        const result = realHost.getSourceFile(fileName, languageVersion, onError, shouldCreateNewSourceFile);
-        this.fileCache.set(fileName, result);
-        return result;
-      },
-      readFile: (filePath) => sourceFiles.get(filePath) ?? realHost.readFile(filePath),
-      writeFile: () => void undefined,
-    };
+    return { program, checker, rootFiles };
   }
 }
 
 export interface CompilationResult {
   program: ts.Program;
+  checker: ts.TypeChecker;
   rootFile: ts.SourceFile;
 }
 
 export interface BatchCompilationResult {
   program: ts.Program;
+  checker: ts.TypeChecker;
   rootFiles: ts.SourceFile[];
 }
 
-export const STANDARD_COMPILER_OPTIONS: ts.CompilerOptions = {
+export const STANDARD_COMPILER_OPTIONS = {
   alwaysStrict: true,
-  charset: 'utf8',
   declaration: true,
   declarationMap: true,
   experimentalDecorators: true,
@@ -116,7 +77,4 @@ export const STANDARD_COMPILER_OPTIONS: ts.CompilerOptions = {
   strictPropertyInitialization: true,
   stripInternal: true,
   target: ts.ScriptTarget.ES2022,
-  // Incremental builds
-  incremental: true,
-  tsBuildInfoFile: '.tsbuildinfo',
 };

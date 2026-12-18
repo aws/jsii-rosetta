@@ -1,4 +1,4 @@
-import * as ts from 'typescript';
+import * as ts from '../typescript/ts';
 
 import { DefaultVisitor } from './default';
 import { determineJsiiType, JsiiType, analyzeObjectLiteral, ObjectLiteralStruct } from '../jsii/jsii-types';
@@ -532,7 +532,9 @@ export class JavaVisitor extends DefaultVisitor<JavaContext> {
     const hasBuilder = structType.kind !== 'local-struct';
 
     return new OTree(
-      hasBuilder ? [structType.type.symbol.name, '.builder()'] : ['new ', structType.type.symbol.name, '()'],
+      hasBuilder
+        ? [structType.type.getSymbol()!.name, '.builder()']
+        : ['new ', structType.type.getSymbol()!.name, '()'],
       [
         ...renderer.convertAll(node.properties),
         new OTree([renderer.mirrorNewlineBefore(node.properties[0])], [hasBuilder ? '.build()' : '']),
@@ -706,7 +708,7 @@ export class JavaVisitor extends DefaultVisitor<JavaContext> {
     outputKeyword: string,
   ): Array<OTree | string | undefined> {
     const heritageClause = (node.heritageClauses ?? []).find((hc) => hc.token === heritageKeyword);
-    const superTypes = heritageClause ? heritageClause.types.map((t) => renderer.convert(t.expression)) : [];
+    const superTypes = heritageClause ? heritageClause.types.map((t) => renderer.convert(ts.heritageTypeName(t))) : [];
     return superTypes.length > 0 ? [` ${outputKeyword} `, new OTree([], superTypes, { separator: ', ' })] : [];
   }
 

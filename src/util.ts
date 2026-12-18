@@ -1,5 +1,5 @@
 import { promises as fs } from 'node:fs';
-import * as ts from 'typescript';
+import * as ts from './typescript/ts';
 
 import { RosettaDiagnostic } from './translate';
 

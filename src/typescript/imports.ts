@@ -1,4 +1,4 @@
-import * as ts from 'typescript';
+import * as ts from './ts';
 
 import { allOfType, matchAst, nodeOfType, stringFromLiteral } from './ast-utils';
 import { JsiiSymbol, parentSymbol, lookupJsiiSymbolFromNode } from '../jsii/jsii-utils';

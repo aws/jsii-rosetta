@@ -1,4 +1,4 @@
-import * as ts from 'typescript';
+import * as ts from '../typescript/ts';
 
 import { TargetLanguage } from './target-language';
 import { OTree } from '../o-tree';
@@ -80,7 +80,7 @@ export class VisualizeAstVisitor implements AstHandler<void> {
     return this.defaultNode('expressionStatement', node, context);
   }
 
-  public token<A extends ts.SyntaxKind>(node: ts.Token<A>, context: AstRenderer<void>): OTree {
+  public token<A extends ts.TokenSyntaxKind>(node: ts.Token<A>, context: AstRenderer<void>): OTree {
     return this.defaultNode('token', node, context);
   }
 

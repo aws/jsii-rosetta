@@ -12,6 +12,9 @@ import { JsiiDependencyUpgrades } from './projenrc/upgrade-dependencies';
  * .kiro/steering/new-jsii-compiler-version.md
  */
 
+const TYPESCRIPT_NATIVE_VERSION = '7.1.2';
+const TYPESCRIPT_6_LINE = '6.0';
+
 const project = new typescript.TypeScriptProject({
   projenrcTs: true,
 
@@ -124,11 +127,11 @@ const project = new typescript.TypeScriptProject({
     'chalk@^4',
     'commonmark',
     'fast-glob',
-    `jsii@~${SUPPORT_POLICY.currentMinVersionNumber}`,
+    `jsii@${SUPPORT_POLICY.currentMinVersionNumber}`,
     'semver-intersect',
     'semver',
     'stream-json',
-    `typescript@~${SUPPORT_POLICY.current}`,
+    `@typescript/native@npm:typescript@${TYPESCRIPT_NATIVE_VERSION}`,
     'workerpool',
     'yargs',
   ],
@@ -176,8 +179,14 @@ project.package.addField('exports', {
   './package.json': './package.json',
 });
 
-// Remove TypeScript devDependency (it's a direct/normal dependency here)
+// The code imports TypeScript as `#typescript`, which resolves to the TypeScript 7 package installed as
+// `@typescript/native`. The plain `typescript` dev dependency is TypeScript 6, for ts-jest and typescript-eslint.
+project.package.addField('imports', {
+  '#typescript': '@typescript/native',
+  '#typescript/*': '@typescript/native/*',
+});
 project.deps.removeDependency('typescript', DependencyType.BUILD);
+project.addDevDeps(`typescript@~${TYPESCRIPT_6_LINE}`);
 
 // Modernize ts-jest configuration
 if (project.jest?.config?.globals?.['ts-jest']) {

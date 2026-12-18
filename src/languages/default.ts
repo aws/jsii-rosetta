@@ -1,4 +1,4 @@
-import * as ts from 'typescript';
+import * as ts from '../typescript/ts';
 
 import type { TargetLanguage } from './target-language';
 import { analyzeObjectLiteral, ObjectLiteralStruct } from '../jsii/jsii-types';
@@ -148,7 +148,7 @@ export abstract class DefaultVisitor<C> implements AstHandler<C> {
     });
   }
 
-  public token<A extends ts.SyntaxKind>(node: ts.Token<A>, context: AstRenderer<C>): OTree {
+  public token<A extends ts.TokenSyntaxKind>(node: ts.Token<A>, context: AstRenderer<C>): OTree {
     return new OTree([context.textOf(node)]);
   }
 
@@ -174,7 +174,7 @@ export abstract class DefaultVisitor<C> implements AstHandler<C> {
       ts.isPropertyAssignment(p)
         ? isExpressionOfFunctionType(context.typeChecker, p.initializer)
         : ts.isShorthandPropertyAssignment(p)
-        ? isExpressionOfFunctionType(context.typeChecker, p.name)
+        ? isExpressionOfFunctionType(context.typeChecker, p.name as ts.Identifier)
         : false,
     );
 

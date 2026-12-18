@@ -1,5 +1,4 @@
-import * as ts from 'typescript';
-
+import * as ts from '../lib/typescript/ts';
 import { annotateStrictDiagnostic, hasStrictBranding } from '../lib/util';
 
 describe(annotateStrictDiagnostic, () => {
@@ -9,10 +8,9 @@ describe(annotateStrictDiagnostic, () => {
     diagnostic = {
       category: ts.DiagnosticCategory.Error,
       code: 999,
-      messageText: 'messageText',
-      file: undefined,
-      start: undefined,
-      length: undefined,
+      text: 'messageText',
+      pos: 0,
+      end: 0,
     };
   });
 

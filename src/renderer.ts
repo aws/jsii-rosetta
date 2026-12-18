@@ -1,4 +1,4 @@
-import * as ts from 'typescript';
+import * as ts from './typescript/ts';
 
 import { TargetLanguage } from './languages';
 import { NO_SYNTAX, OTree, UnknownSyntax, Span } from './o-tree';
@@ -167,15 +167,9 @@ export class AstRenderer<C> {
   }
 
   public report(node: ts.Node, messageText: string, category: ts.DiagnosticCategory = ts.DiagnosticCategory.Error) {
-    this.diagnostics.push({
-      category,
-      code: 0,
-      source: 'rosetta',
-      messageText,
-      file: this.sourceFile,
-      start: node.getStart(this.sourceFile),
-      length: node.getWidth(this.sourceFile),
-    });
+    const pos = node.getStart(this.sourceFile);
+    const end = pos + node.getWidth(this.sourceFile);
+    this.diagnostics.push(ts.sourceDiagnostic(this.sourceFile, pos, end, { category, code: 0, source: 'rosetta', text: messageText }));
   }
 
   public reportUnsupported(node: ts.Node, language: TargetLanguage | undefined): void {
@@ -347,7 +341,6 @@ export class AstRenderer<C> {
       case ts.SyntaxKind.VoidExpression:
         return visitor.maskingVoidExpression(tree as ts.VoidExpression, this);
       case ts.SyntaxKind.JSDoc:
-      case ts.SyntaxKind.JSDocComment:
         return visitor.jsDoc(tree as ts.JSDoc, this);
       default:
         if (ts.isToken(tree)) {
@@ -469,7 +462,7 @@ export interface AstHandler<C> {
   awaitExpression(node: ts.AwaitExpression, context: AstRenderer<C>): OTree;
   callExpression(node: ts.CallExpression, context: AstRenderer<C>): OTree;
   expressionStatement(node: ts.ExpressionStatement, context: AstRenderer<C>): OTree;
-  token<A extends ts.SyntaxKind>(node: ts.Token<A>, context: AstRenderer<C>): OTree;
+  token<A extends ts.TokenSyntaxKind>(node: ts.Token<A>, context: AstRenderer<C>): OTree;
   objectLiteralExpression(node: ts.ObjectLiteralExpression, context: AstRenderer<C>): OTree;
   newExpression(node: ts.NewExpression, context: AstRenderer<C>): OTree;
   propertyAssignment(node: ts.PropertyAssignment, context: AstRenderer<C>): OTree;

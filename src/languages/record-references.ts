@@ -1,4 +1,4 @@
-import * as ts from 'typescript';
+import * as ts from '../typescript/ts';
 
 import { DefaultVisitor } from './default';
 import { RECORD_REFERENCES_VERSION } from './record-references-version';
@@ -47,7 +47,7 @@ export class RecordReferencesVisitor extends DefaultVisitor<RecordReferencesCont
         (node.type && renderer.typeOfType(node.type)) ||
         (node.initializer && renderer.typeOfExpression(node.initializer));
 
-      this.recordSymbol(type.symbol, renderer);
+      this.recordSymbol(type.getSymbol(), renderer);
     }
 
     return super.variableDeclaration(node, renderer);
@@ -102,7 +102,7 @@ export class RecordReferencesVisitor extends DefaultVisitor<RecordReferencesCont
 
   public override propertyAssignment(node: ts.PropertyAssignment, renderer: RecordReferencesRenderer): OTree {
     const type = renderer.typeOfExpression(node.initializer).getNonNullableType();
-    this.recordSymbol(type?.symbol, renderer);
+    this.recordSymbol(type?.getSymbol(), renderer);
     return super.propertyAssignment(node, renderer);
   }
 
@@ -110,8 +110,8 @@ export class RecordReferencesVisitor extends DefaultVisitor<RecordReferencesCont
     node: ts.ShorthandPropertyAssignment,
     renderer: RecordReferencesRenderer,
   ): OTree {
-    const type = renderer.typeOfExpression(node.name).getNonNullableType();
-    this.recordSymbol(type?.symbol, renderer);
+    const type = renderer.typeOfExpression(node.name as ts.Identifier).getNonNullableType();
+    this.recordSymbol(type?.getSymbol(), renderer);
     return super.shorthandPropertyAssignment(node, renderer);
   }
 
@@ -123,7 +123,7 @@ export class RecordReferencesVisitor extends DefaultVisitor<RecordReferencesCont
   private visitArgumentTypes(args: ts.NodeArray<ts.Expression>, context: RecordReferencesRenderer) {
     for (const argument of args) {
       const type = context.inferredTypeOfExpression(argument);
-      this.recordSymbol(type?.symbol, context);
+      this.recordSymbol(type?.getSymbol(), context);
     }
   }
 

@@ -119,7 +119,7 @@ test('rejects ?? operator', () => {
   });
   subject.renderUsing(new PythonVisitor());
 
-  expect(subject.diagnostics[0].messageText).toContain('QuestionQuestionToken');
+  expect(subject.diagnostics[0].text).toContain('QuestionQuestionToken');
 });
 
 test('rejects function declarations in object literals', () => {
@@ -137,7 +137,7 @@ test('rejects function declarations in object literals', () => {
   });
   subject.renderUsing(new PythonVisitor());
 
-  expect(subject.diagnostics[0].messageText).toContain(
+  expect(subject.diagnostics[0].text).toContain(
     'Use of MethodDeclaration in an object literal is not supported',
   );
 });
@@ -219,7 +219,7 @@ test('refuse to translate object literal with function member', () => {
 
   expect(subject.diagnostics).toContainEqual(
     expect.objectContaining({
-      messageText: expect.stringMatching(/You cannot use an object literal/),
+      text: expect.stringMatching(/You cannot use an object literal/),
     }),
   );
 });
@@ -238,7 +238,7 @@ test('refuse to translate object literal with function member in shorthand prope
 
   expect(subject.diagnostics).toContainEqual(
     expect.objectContaining({
-      messageText: expect.stringMatching(/You cannot use an object literal/),
+      text: expect.stringMatching(/You cannot use an object literal/),
     }),
   );
 });

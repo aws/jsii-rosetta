@@ -1,7 +1,7 @@
 import { JsonFile, Project } from 'projen';
 
 type ReleaseLine = `${number}.${number}`;
-type VersionNumber = `${number}.${number}.${number}`;
+type VersionNumber = `${number}.${number}.${number}` | `${number}.${number}.${number}-${string}`;
 interface ReleasesDocument {
   readonly current: ReleaseLine;
   readonly currentMinVersionNumber: VersionNumber;
@@ -10,9 +10,9 @@ interface ReleasesDocument {
 }
 
 export const SUPPORT_POLICY: ReleasesDocument = {
-  current: '6.0',
+  current: '7.1',
   // Define a different patch version here if a specific feature or bug-fix
-  currentMinVersionNumber: '6.0.0',
+  currentMinVersionNumber: '7.1.0-dev.27',
   maintenance: {
     // version: End-of-support date
     '5.0': new Date('2024-01-31'),
