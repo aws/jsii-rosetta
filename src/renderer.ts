@@ -11,7 +11,6 @@ import {
 } from './typescript/ast-utils';
 import { analyzeImportDeclaration, analyzeImportEquals, ImportStatement } from './typescript/imports';
 import * as ts from './typescript/ts';
-import { typeOfExpression, inferredTypeOfExpression } from './typescript/types';
 
 /**
  * Render a TypeScript AST to some other representation (encoded in OTrees)
@@ -130,31 +129,6 @@ export class AstRenderer<C> {
 
   public textAt(pos: number, end: number): string {
     return this.sourceFile.text.substring(pos, end);
-  }
-
-  /**
-   * Infer type of expression by the argument it is assigned to
-   *
-   * If the type of the expression can include undefined (if the value is
-   * optional), `undefined` will be removed from the union.
-   *
-   * (Will return undefined for object literals not unified with a declared type)
-   *
-   * @deprecated Use `inferredTypeOfExpression` instead
-   */
-  public inferredTypeOfExpression(node: ts.Expression) {
-    return inferredTypeOfExpression(this.typeChecker, node);
-  }
-
-  /**
-   * Type of expression from the text of the expression
-   *
-   * (Will return a map type for object literals)
-   *
-   * @deprecated Use `typeOfExpression` directly
-   */
-  public typeOfExpression(node: ts.Expression): ts.Type {
-    return typeOfExpression(this.typeChecker, node);
   }
 
   public typeOfType(node: ts.TypeNode): ts.Type {

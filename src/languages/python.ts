@@ -25,7 +25,7 @@ import {
 } from '../typescript/ast-utils';
 import { ImportStatement } from '../typescript/imports';
 import * as ts from '../typescript/ts';
-import { parameterAcceptsUndefined } from '../typescript/types';
+import { parameterAcceptsUndefined, typeOfExpression } from '../typescript/types';
 import { startsWithUppercase, sortBy, groupBy, fmap } from '../util';
 
 interface StructVar {
@@ -531,7 +531,7 @@ export class PythonVisitor extends DefaultVisitor<PythonLanguageContext> {
     if (!node.initializer) {
       const type =
         (node.type && context.typeOfType(node.type)) ||
-        (node.initializer && context.typeOfExpression(node.initializer));
+        (node.initializer && typeOfExpression(context.typeChecker, node.initializer));
 
       const renderedType = type ? this.renderType(node, type, context, fallback) : fallback;
       return new OTree(['# ', context.convert(node.name), ': ', renderedType], []);
@@ -572,7 +572,10 @@ export class PythonVisitor extends DefaultVisitor<PythonLanguageContext> {
     const isJsii = allHeritageClauses.map(
       (e) =>
         fmap(
-          context.typeOfExpression((ts.isExpressionWithTypeArguments(e) ? e.expression : e.typeName) as ts.Expression),
+          typeOfExpression(
+            context.typeChecker,
+            (ts.isExpressionWithTypeArguments(e) ? e.expression : e.typeName) as ts.Expression,
+          ),
           (type) => isJsiiProtocolType(context.typeChecker, type),
         ) ?? false,
     );

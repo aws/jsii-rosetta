@@ -42,12 +42,6 @@ async function main() {
             type: 'string',
             describe: 'Language ID to transliterate to',
             choices: Array.from(new Set(Object.values(TargetLanguage))),
-          })
-          .option('python', {
-            alias: 'p',
-            boolean: true,
-            deprecated: true,
-            description: 'Translate snippets to Python. Use --language python instead.',
           }),
       wrapHandler(async (args) => {
         const result = translateTypeScript(await makeFileSource(args.FILE ?? '-', 'stdin.ts'), makeVisitor(args));
@@ -67,12 +61,6 @@ async function main() {
             type: 'string',
             describe: 'Language ID to transliterate to',
             choices: Array.from(new Set(Object.values(TargetLanguage))),
-          })
-          .option('python', {
-            alias: 'p',
-            boolean: true,
-            deprecated: true,
-            description: 'Translate snippets to Python. Use --language python instead.',
           }),
       wrapHandler(async (args) => {
         const result = translateMarkdown(await makeFileSource(args.FILE ?? '-', 'stdin.md'), makeVisitor(args));
@@ -159,12 +147,6 @@ async function main() {
             default: [],
             describe: 'Assembly or directory to extract from',
           })
-          .option('output', {
-            type: 'string',
-            describe: 'Additional output file where to store translated samples (deprecated, alias for --cache-to)',
-            requiresArg: true,
-            default: undefined,
-          })
           .option('compile', {
             alias: 'c',
             type: 'boolean',
@@ -174,7 +156,9 @@ async function main() {
           .option('directory', {
             alias: 'd',
             type: 'string',
-            describe: 'Working directory (for require() etc)',
+            deprecated: true,
+            describe:
+              'Working directory (for require() etc). Declare the dependencies of samples in jsiiRosetta.exampleDependencies instead.',
           })
           .option('include', {
             alias: 'i',
@@ -215,7 +199,6 @@ async function main() {
             requiresArg: true,
             default: undefined,
           })
-          .conflicts('cache-to', 'output')
           .option('cache', {
             alias: 'k',
             type: 'string',
@@ -278,7 +261,7 @@ async function main() {
         const absAssemblies = (args.ASSEMBLY.length > 0 ? args.ASSEMBLY : ['.']).map((x) => path.resolve(x));
 
         const absCacheFrom = fmap(args.cache ?? args['cache-from'], path.resolve);
-        const absCacheTo = fmap(args.cache ?? args['cache-to'] ?? args.output, path.resolve);
+        const absCacheTo = fmap(args.cache ?? args['cache-to'], path.resolve);
 
         const extractOptions: ExtractOptions = {
           compilationDirectory: args.directory,
@@ -495,10 +478,7 @@ function wrapHandler<A extends { verbose?: number }, R>(handler: (x: A) => Promi
   };
 }
 
-function makeVisitor(args: { python?: boolean; language?: string }) {
-  if (args.python != null && args.language == null) {
-    args.language = 'python';
-  }
+function makeVisitor(args: { language?: string }) {
   return getVisitorFromLanguage(args.language);
 }
 

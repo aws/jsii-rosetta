@@ -23,6 +23,7 @@ import {
   parameterAcceptsUndefined,
   inferMapElementType,
   determineReturnType,
+  typeOfExpression,
 } from '../typescript/types';
 import { flat, fmap } from '../util';
 
@@ -606,7 +607,7 @@ export class CSharpVisitor extends DefaultVisitor<CSharpLanguageContext> {
     const fallback = node.type?.getText() ?? 'var';
     const type =
       (node.type && renderer.typeOfType(node.type)) ??
-      (node.initializer && renderer.typeOfExpression(node.initializer));
+      (node.initializer && typeOfExpression(renderer.typeChecker, node.initializer));
 
     const varType = this.renderType(node, type, false, fallback, renderer);
     // If there is an initializer, and the value isn't "IDictionary<...", we always use var, as this is the

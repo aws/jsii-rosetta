@@ -9,7 +9,7 @@ import { SubmoduleReference } from '../submodule-reference';
 import { isReadOnly, matchAst, nodeOfType, quoteStringLiteral, visibility } from '../typescript/ast-utils';
 import { ImportStatement } from '../typescript/imports';
 import * as ts from '../typescript/ts';
-import { isEnumAccess, isStaticReadonlyAccess, determineReturnType } from '../typescript/types';
+import { isEnumAccess, isStaticReadonlyAccess, determineReturnType, typeOfExpression } from '../typescript/types';
 import { fmap, setExtend } from '../util';
 
 interface JavaContext {
@@ -319,7 +319,7 @@ export class JavaVisitor extends DefaultVisitor<JavaContext> {
     }
     const type =
       (node.type && renderer.typeOfType(node.type)) ||
-      (node.initializer && renderer.typeOfExpression(node.initializer));
+      (node.initializer && typeOfExpression(renderer.typeChecker, node.initializer));
 
     const renderedType = type ? this.renderType(node, type, renderer, fallback) : fallback;
 

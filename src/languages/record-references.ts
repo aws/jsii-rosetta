@@ -6,6 +6,7 @@ import { OTree, NO_SYNTAX } from '../o-tree';
 import { AstRenderer } from '../renderer';
 import { SubmoduleReference } from '../submodule-reference';
 import * as ts from '../typescript/ts';
+import { inferredTypeOfExpression, typeOfExpression } from '../typescript/types';
 import { Spans } from '../typescript/visible-spans';
 
 // eslint-disable-next-line @typescript-eslint/no-empty-interface
@@ -44,7 +45,7 @@ export class RecordReferencesVisitor extends DefaultVisitor<RecordReferencesCont
     if (this.visibleSpans.containsStartOfNode(node) && node.initializer) {
       const type =
         (node.type && renderer.typeOfType(node.type)) ||
-        (node.initializer && renderer.typeOfExpression(node.initializer));
+        (node.initializer && typeOfExpression(renderer.typeChecker, node.initializer));
 
       this.recordSymbol(type.getSymbol(), renderer);
     }
@@ -108,7 +109,7 @@ export class RecordReferencesVisitor extends DefaultVisitor<RecordReferencesCont
   }
 
   public override propertyAssignment(node: ts.PropertyAssignment, renderer: RecordReferencesRenderer): OTree {
-    const type = renderer.typeOfExpression(node.initializer).getNonNullableType();
+    const type = typeOfExpression(renderer.typeChecker, node.initializer).getNonNullableType();
     this.recordSymbol(type?.getSymbol(), renderer);
     return super.propertyAssignment(node, renderer);
   }
@@ -117,7 +118,7 @@ export class RecordReferencesVisitor extends DefaultVisitor<RecordReferencesCont
     node: ts.ShorthandPropertyAssignment,
     renderer: RecordReferencesRenderer,
   ): OTree {
-    const type = renderer.typeOfExpression(node.name as ts.Identifier).getNonNullableType();
+    const type = typeOfExpression(renderer.typeChecker, node.name as ts.Identifier).getNonNullableType();
     this.recordSymbol(type?.getSymbol(), renderer);
     return super.shorthandPropertyAssignment(node, renderer);
   }
@@ -129,7 +130,7 @@ export class RecordReferencesVisitor extends DefaultVisitor<RecordReferencesCont
    */
   private visitArgumentTypes(args: ts.NodeArray<ts.Expression>, context: RecordReferencesRenderer) {
     for (const argument of args) {
-      const type = context.inferredTypeOfExpression(argument);
+      const type = inferredTypeOfExpression(context.typeChecker, argument);
       this.recordSymbol(type?.getSymbol(), context);
     }
   }

@@ -76,7 +76,7 @@ export async function infuse(assemblyLocations: string[], options?: InfuseOption
 
   const availableTranslations = new LanguageTablet();
   if (options?.cacheFromFile) {
-    availableTranslations.addTranslationsFromTablet(await LanguageTablet.fromOptionalFile(options.cacheFromFile));
+    availableTranslations.addTranslationsFromTablets(await LanguageTablet.fromOptionalFile(options.cacheFromFile));
   }
   availableTranslations.addTranslationsFromTablets(...Object.values(defaultTablets));
 

@@ -12,7 +12,7 @@ import {
   TypeScriptSnippet,
   updateParameters,
   ApiLocation,
-  typeScriptSnippetFromSource,
+  typeScriptSnippetFromVisibleSource,
 } from './snippet';
 import { snippetKey } from './tablets/key';
 import { LanguageTablet, Translation } from './tablets/tablets';
@@ -195,7 +195,7 @@ export class RosettaTabletReader {
   public translateSnippet(source: TypeScriptSnippet, targetLang: TargetLanguage): Translation | undefined {
     // Look for it in loaded tablets (or previous conversions)
     for (const tab of this.allTablets) {
-      const ret = tab.lookup(source, targetLang);
+      const ret = tab.lookupTranslationBySource(source, targetLang);
       if (ret !== undefined) {
         return this.prefixDisclaimer(ret, this._prefixDisclaimer);
       }
@@ -258,7 +258,7 @@ export class RosettaTabletReader {
   ): Translation {
     const location = { api: apiLocation, field: { field: 'example' } } as const;
 
-    const snippet = typeScriptSnippetFromSource(example, location, strict, {
+    const snippet = typeScriptSnippetFromVisibleSource(example, location, strict, {
       [SnippetParameters.$COMPILATION_DIRECTORY]: compileDirectory,
     });
 
@@ -332,10 +332,3 @@ export class RosettaTabletReader {
 function id(x: Translation) {
   return x;
 }
-
-/**
- * Backwards compatibility
- *
- * @deprecated use RosettaTabletReader instead
- */
-export class Rosetta extends RosettaTabletReader {}

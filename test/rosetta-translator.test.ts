@@ -43,7 +43,7 @@ test('translator can read from cache', async () => {
 
       // WHEN: new translator
       const translator = new RosettaTranslator({ includeCompilerDiagnostics: true });
-      await translator.loadCache(join(cacheDir, 'temp.tabl.json'));
+      await translator.addToCache(join(cacheDir, 'temp.tabl.json'));
 
       const cached = translator.readFromCache([snippet]);
 

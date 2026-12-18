@@ -1,5 +1,5 @@
 import { testSnippetLocation } from './testutil';
-import { typeScriptSnippetFromSource } from '../lib/snippet';
+import { typeScriptSnippetFromVisibleSource } from '../lib/snippet';
 import { longest, mean, meanLength, shortest } from '../lib/snippet-selectors';
 import { TranslatedSnippet } from '../lib/tablets/tablets';
 
@@ -30,7 +30,7 @@ const sources: string[] = [
 beforeAll(() => {
   for (const source of sources) {
     const snippet = TranslatedSnippet.fromTypeScript(
-      typeScriptSnippetFromSource(source, testSnippetLocation('selectors'), false),
+      typeScriptSnippetFromVisibleSource(source, testSnippetLocation('selectors'), false),
     );
     snippets.push(snippet);
   }

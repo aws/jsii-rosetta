@@ -5,7 +5,7 @@ import * as path from 'node:path';
 import { fakeAssembly } from './jsii/fake-assembly';
 import { testSnippetLocation } from './testutil';
 import {
-  Rosetta,
+  RosettaTabletReader,
   LanguageTablet,
   TranslatedSnippet,
   TypeScriptSnippet,
@@ -26,11 +26,11 @@ const SAMPLE_CODE_COMPILING: TypeScriptSnippet = {
 };
 
 describe('Rosetta object can do live translation', () => {
-  let rosetta: Rosetta;
+  let rosetta: RosettaTabletReader;
   let translated: Translation | undefined;
   beforeEach(() => {
     // GIVEN
-    rosetta = new Rosetta({
+    rosetta = new RosettaTabletReader({
       unknownSnippets: UnknownSnippetMode.TRANSLATE,
       targetLanguages: [TargetLanguage.PYTHON],
     });
@@ -53,7 +53,7 @@ describe('Rosetta object can do live translation', () => {
 
 test('Can use preloaded tablet', () => {
   // GIVEN
-  const rosetta = new Rosetta();
+  const rosetta = new RosettaTabletReader();
 
   const tablet = new LanguageTablet();
   tablet.addSnippets(
@@ -78,7 +78,7 @@ test('Can use preloaded tablet', () => {
 
 test('Rosetta object can do live translation', () => {
   // GIVEN
-  const rosetta = new Rosetta({
+  const rosetta = new RosettaTabletReader({
     unknownSnippets: UnknownSnippetMode.TRANSLATE,
     targetLanguages: [TargetLanguage.PYTHON],
   });
@@ -95,7 +95,7 @@ test('Rosetta object can do live translation', () => {
 
 test('Rosetta object can fail on untranslated snippet', () => {
   // GIVEN
-  const rosetta = new Rosetta({
+  const rosetta = new RosettaTabletReader({
     unknownSnippets: UnknownSnippetMode.FAIL,
     targetLanguages: [TargetLanguage.PYTHON],
   });
@@ -108,7 +108,7 @@ test('Rosetta object can fail on untranslated snippet', () => {
 
 test('Rosetta can give you an untranslated snippet back', () => {
   // GIVEN
-  const rosetta = new Rosetta({
+  const rosetta = new RosettaTabletReader({
     unknownSnippets: UnknownSnippetMode.VERBATIM,
     targetLanguages: [TargetLanguage.PYTHON],
   });
@@ -121,7 +121,7 @@ test('Rosetta can give you an untranslated snippet back', () => {
 
 test('Rosetta object can do translation and annotation of snippets in MarkDown', () => {
   // GIVEN
-  const rosetta = new Rosetta({
+  const rosetta = new RosettaTabletReader({
     unknownSnippets: UnknownSnippetMode.TRANSLATE,
     targetLanguages: [TargetLanguage.PYTHON],
   });
@@ -166,10 +166,10 @@ test('Rosetta object can do translation and annotation of snippets in MarkDown',
 });
 
 describe('Rosetta object with disclaimers', () => {
-  let rosetta: Rosetta;
+  let rosetta: RosettaTabletReader;
   beforeEach(() => {
     // GIVEN
-    rosetta = new Rosetta({
+    rosetta = new RosettaTabletReader({
       includeCompilerDiagnostics: true,
       unknownSnippets: UnknownSnippetMode.TRANSLATE,
       targetLanguages: [TargetLanguage.PYTHON],
@@ -201,7 +201,7 @@ describe('Rosetta object with disclaimers', () => {
 
   test('source with no compilation information has no disclaimer', () => {
     // GIVEN
-    const rosettaNoCompile = new Rosetta({
+    const rosettaNoCompile = new RosettaTabletReader({
       includeCompilerDiagnostics: false,
       unknownSnippets: UnknownSnippetMode.TRANSLATE,
       targetLanguages: [TargetLanguage.PYTHON],
@@ -243,7 +243,7 @@ describe('with tablet files on disk', () => {
     await tablet.save(path.join(dir, 'test.tablet'));
 
     // WHEN
-    const rosetta = new Rosetta();
+    const rosetta = new RosettaTabletReader();
     await rosetta.loadTabletFromFile(path.join(dir, 'test.tablet'));
     const translated = rosetta.translateSnippet(SAMPLE_CODE, TargetLanguage.PYTHON);
 
@@ -259,7 +259,7 @@ describe('with tablet files on disk', () => {
     await tablet.save(path.join(dir, DEFAULT_TABLET_NAME));
 
     // WHEN
-    const rosetta = new Rosetta();
+    const rosetta = new RosettaTabletReader();
     await rosetta.addAssembly(fakeAssembly({}), dir);
     const translated = rosetta.translateSnippet(SAMPLE_CODE, TargetLanguage.PYTHON);
 

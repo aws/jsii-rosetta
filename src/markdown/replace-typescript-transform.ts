@@ -1,6 +1,6 @@
 import { ReplaceCodeTransform } from './replace-code-renderer';
 import { CodeBlock } from './types';
-import { TypeScriptSnippet, typeScriptSnippetFromSource, parseKeyValueList, ApiLocation } from '../snippet';
+import { TypeScriptSnippet, typeScriptSnippetFromVisibleSource, parseKeyValueList, ApiLocation } from '../snippet';
 
 export type TypeScriptReplacer = (code: TypeScriptSnippet) => CodeBlock | undefined;
 
@@ -15,7 +15,7 @@ export class ReplaceTypeScriptTransform extends ReplaceCodeTransform {
         return block;
       }
 
-      const tsSnippet = typeScriptSnippetFromSource(
+      const tsSnippet = typeScriptSnippetFromVisibleSource(
         block.source,
         { api, field: { field: 'markdown', line } },
         strict,
