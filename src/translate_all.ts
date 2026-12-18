@@ -73,8 +73,9 @@ export async function translateAll(
       timings: process.env.TIMING === '1' ? timings : undefined,
     };
   } finally {
-    // Not waiting on purpose
-    void pool.terminate();
+    // Each worker stops its TypeScript process when it terminates. Wait for that, because the caller deletes the
+    // compilation directory next, which fails on Windows while a process still runs in it.
+    await pool.terminate();
   }
 }
 
