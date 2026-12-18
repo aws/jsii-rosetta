@@ -201,13 +201,17 @@ export class BuildWorkflow {
                 }
                 return [`${release.majorVersion}.x`];
               }),
+              'os': ['ubuntu-latest'],
             },
+            // Windows behaves differently with files and processes, for example it can't delete a directory that a
+            // running process uses as its current directory.
+            include: [{ 'node-version': `${minTestNodeMajor}.x`, 'os': 'windows-latest' }],
           },
         },
-        name: 'test (node ${{ matrix.node-version }})',
+        name: 'test (node ${{ matrix.node-version }}, ${{ matrix.os }})',
         needs: ['build'],
         permissions: {},
-        runsOn: ['ubuntu-latest'],
+        runsOn: ['${{ matrix.os }}'],
         steps: [
           {
             name: 'Download artifact',
@@ -216,7 +220,16 @@ export class BuildWorkflow {
           },
           {
             name: 'Enable corepack',
-            run: 'corepack enable',
+            shell: 'bash',
+            run: [
+              '# The pre-installed Yarn Classic shims on Windows GHA runners shadow',
+              "# Corepack's yarn proxy. Re-installing corepack globally replaces them.",
+              '# See: https://github.com/actions/setup-node/issues/531',
+              'if [[ "$RUNNER_OS" == "Windows" ]]; then',
+              '  npm install -g corepack@0.34.6 --force',
+              'fi',
+              'corepack enable',
+            ].join('\n'),
           },
           {
             name: 'Setup Node.js',

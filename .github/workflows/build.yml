@@ -121,9 +121,9 @@ jobs:
           git commit -s -m "chore: self-mutation"
           git push origin "HEAD:$HEAD_REF"
   matrix-test:
-    name: test (node ${{ matrix.node-version }})
+    name: test (node ${{ matrix.node-version }}, ${{ matrix.os }})
     needs: build
-    runs-on: ubuntu-latest
+    runs-on: ${{ matrix.os }}
     permissions: {}
     env:
       CI: "true"
@@ -137,7 +137,15 @@ jobs:
           path: ${{ github.workspace }}
       - name: Enable corepack
         id: enable_corepack
-        run: corepack enable
+        run: |-
+          # The pre-installed Yarn Classic shims on Windows GHA runners shadow
+          # Corepack's yarn proxy. Re-installing corepack globally replaces them.
+          # See: https://github.com/actions/setup-node/issues/531
+          if [[ "$RUNNER_OS" == "Windows" ]]; then
+            npm install -g corepack@0.34.6 --force
+          fi
+          corepack enable
+        shell: bash
       - name: Setup Node.js
         id: setup_node_js
         uses: actions/setup-node@v6
@@ -159,9 +167,14 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
+        include:
+          - node-version: 24.x
+            os: windows-latest
         node-version:
           - 24.x
           - 26.x
+        os:
+          - ubuntu-latest
   matrix-clear:
     name: Unit Tests
     needs: matrix-test
