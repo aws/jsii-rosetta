@@ -12,6 +12,8 @@ import { JsiiDependencyUpgrades } from './projenrc/upgrade-dependencies';
  * .kiro/steering/new-jsii-compiler-version.md
  */
 
+// The support policy line is 7.1.0, which is not released yet, so rosetta builds on the latest 7.1 test build of jsii.
+const JSII_VERSION = '7.1.0-dev.28';
 const TYPESCRIPT_NATIVE_VERSION = '7.1.2';
 const TYPESCRIPT_6_LINE = '6.0';
 
@@ -127,7 +129,7 @@ const project = new typescript.TypeScriptProject({
     'chalk@^4',
     'commonmark',
     'fast-glob',
-    `jsii@${SUPPORT_POLICY.currentMinVersionNumber}`,
+    `jsii@${JSII_VERSION}`,
     'semver-intersect',
     'semver',
     'stream-json',
