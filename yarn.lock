@@ -5641,7 +5641,7 @@ __metadata:
     fast-glob: "npm:^3.3.3"
     fs-monkey: "npm:^1.1.0"
     jest: "npm:^30"
-    jsii: "npm:7.1.0-dev.28"
+    jsii: "npm:7.1.0"
     memfs: "npm:^4.80.1"
     prettier: "npm:^2.8.8"
     projen: "npm:^0.105.35"
@@ -5659,9 +5659,9 @@ __metadata:
   languageName: unknown
   linkType: soft
 
-"jsii@npm:7.1.0-dev.28":
-  version: 7.1.0-dev.28
-  resolution: "jsii@npm:7.1.0-dev.28"
+"jsii@npm:7.1.0":
+  version: 7.1.0
+  resolution: "jsii@npm:7.1.0"
   dependencies:
     "@jsii/check-node": "npm:1.143.0"
     "@jsii/spec": "npm:1.143.0"
@@ -5677,7 +5677,7 @@ __metadata:
     yargs: "npm:^17.7.3"
   bin:
     jsii: bin/jsii
-  checksum: 10c0/554399fbafc17eeec654b842aa990272227d2cfe71e3b24bcde4fd14e6161268f42391f6f71aa58500a271ae0d157a403290434ef4f462f49751ed14b73a95af
+  checksum: 10c0/c6bcd780329a85b991c2229e6e809d52f925f0131d6289098a142483f34cfcb1424c0c054e70867c0d54dcf94355dea42f336f7348ea101e8cacea1988fd2331
   languageName: node
   linkType: hard
 
