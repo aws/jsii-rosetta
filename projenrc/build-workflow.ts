@@ -244,11 +244,12 @@ export class BuildWorkflow {
             run: 'yarn install --immutable',
           },
           // Re-run post-compile to ensure /fixtures/ symlinks are correctly present...
+          // `yarn projen` rather than `npx projen`, which can't find the projen bin that Yarn links on Windows.
           {
             name: 'Re-run post-compile',
-            run: 'npx projen post-compile',
+            run: 'yarn projen post-compile',
           },
-          { name: 'Test', run: 'npx projen test' },
+          { name: 'Test', run: 'yarn projen test' },
           {
             name: 'Assert clean working directory',
             run: 'git diff --staged --exit-code',

@@ -157,10 +157,10 @@ jobs:
         run: yarn install --immutable
       - name: Re-run post-compile
         id: re-run_post-compile
-        run: npx projen post-compile
+        run: yarn projen post-compile
       - name: Test
         id: test
-        run: npx projen test
+        run: yarn projen test
       - name: Assert clean working directory
         id: assert_clean_working_directory
         run: git diff --staged --exit-code
