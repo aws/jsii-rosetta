@@ -20,12 +20,23 @@ export {
 } from '#typescript/sync';
 export type { Checker, Diagnostic, Program, Symbol, Type } from '#typescript/sync';
 
-/** The one TypeScript process of this Node.js process, started on first use. */
+/** The one TypeScript process of this thread, started on first use. */
 let sharedApi: API | undefined;
 
 function api(): API {
   sharedApi ??= new API({ cwd: process.cwd() });
   return sharedApi;
+}
+
+/**
+ * Stop the TypeScript process of this thread. The next use starts a new one.
+ *
+ * The process starts in the current directory, which is the compilation directory during a translation. Windows can't
+ * delete a directory that a running process has as its current directory, so the process must be stopped first.
+ */
+export function closeTypeScript(): void {
+  sharedApi?.close();
+  sharedApi = undefined;
 }
 
 /**

@@ -11,6 +11,7 @@ import { TranslatedSnippetSchema } from './tablets/schema';
 import { TranslatedSnippet } from './tablets/tablets';
 import { RosettaDiagnostic, makeRosettaDiagnostic, makeTimingDiagnostic, Translator } from './translate';
 import { TranslateAllResult } from './translate_all';
+import { closeTypeScript } from './typescript/ts';
 
 export interface TranslateBatchRequest {
   readonly workerName: string;
@@ -104,4 +105,4 @@ export function singleThreadedTranslateAll(
   };
 }
 
-workerpool.worker({ translateBatch });
+workerpool.worker({ translateBatch }, { onTerminate: closeTypeScript });
