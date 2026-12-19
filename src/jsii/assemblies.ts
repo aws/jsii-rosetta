@@ -3,7 +3,7 @@ import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { loadAssemblyFromFile, loadAssemblyFromPath, findAssemblyFile } from '@jsii/spec';
 import * as spec from '@jsii/spec';
-import { fixturize } from '../fixtures';
+import { fixturize, warmFixtureCache, FixtureCache } from '../fixtures';
 import * as logging from '../logging';
 import { extractTypescriptSnippetsFromMarkdown } from '../markdown/extract-snippets';
 import {
@@ -234,7 +234,11 @@ export async function allTypeScriptSnippets(
       }
     });
 
-  const fixtures = [];
+  // First pass (serial): resolve each snippet's project directory and
+  // dependencies, same as before. This is unrelated to fixture loading, but
+  // still needs to happen one snippet at a time to avoid a file system spike
+  // (see https://github.com/aws/jsii-rosetta/pull/1811).
+  const prepared = [];
   for (let { snippet, loaded } of sources) {
     const isInfused = snippet.parameters?.infused != null;
 
@@ -247,10 +251,22 @@ export async function allTypeScriptSnippets(
     }
 
     snippet = await withDependencies(loaded, withProjectDirectory(loaded.directory, snippet));
-    fixtures.push(fixturize(snippet, ignoreFixtureErrors));
+    prepared.push({ snippet, ignoreFixtureErrors });
   }
 
-  return fixtures;
+  // Second pass: load every fixture referenced by any snippet exactly once.
+  // Many snippets typically share the same fixture file, so this bounds the
+  // file system work by the number of *unique* fixtures instead of the
+  // (usually much larger) number of snippets.
+  const fixtureCache: FixtureCache = new Map();
+  for (const { snippet } of prepared) {
+    warmFixtureCache(snippet, fixtureCache);
+  }
+
+  // Third pass: substitute each snippet into its (already-loaded) fixture.
+  // With the cache warm, this does no further file system access, so it can
+  // safely run without the per-snippet FS cost that motivated this split.
+  return prepared.map(({ snippet, ignoreFixtureErrors }) => fixturize(snippet, ignoreFixtureErrors, fixtureCache));
 }
 
 export interface TypeLookupAssembly {
