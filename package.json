@@ -59,8 +59,8 @@
     "typescript": "~6.0"
   },
   "dependencies": {
-    "@jsii/check-node": "^1.143.0",
-    "@jsii/spec": "^1.143.0",
+    "@jsii/check-node": "^1.144.0",
+    "@jsii/spec": "^1.144.0",
     "@typescript/native": "npm:typescript@7.1.2",
     "@xmldom/xmldom": "^0.9.12",
     "chalk": "^4",
