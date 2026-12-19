@@ -5536,7 +5536,7 @@ __metadata:
     jsii: "npm:~5.9.1"
     memfs: "npm:^4.80.1"
     prettier: "npm:^2.8.8"
-    projen: "npm:^0.105.35"
+    projen: "npm:^0.105.36"
     semver: "npm:^7.8.6"
     semver-intersect: "npm:^1.5.0"
     stream-json: "npm:^3.9.0"
@@ -6513,9 +6513,9 @@ __metadata:
   languageName: node
   linkType: hard
 
-"projen@npm:^0.105.35":
-  version: 0.105.35
-  resolution: "projen@npm:0.105.35"
+"projen@npm:^0.105.36":
+  version: 0.105.36
+  resolution: "projen@npm:0.105.36"
   dependencies:
     "@iarna/toml": "npm:^2.2.5"
     case: "npm:^1.6.3"
@@ -6537,7 +6537,7 @@ __metadata:
     constructs: ^10.5.0
   bin:
     projen: bin/projen
-  checksum: 10c0/2e137830a0cafe74c221d9ca862f6e0a81f805ef755d8d2e2cb25ef4ac6c659c750b498b421acd1fa9bbe10f03850795efe3b42303e2347ccb7eafaf7a2f9757
+  checksum: 10c0/16a46dfb69944fb265d115efc80c8dca35b3bbf3ab29dca4d73883f5847d09f39a195f0928cd307af7e1fc616c68781975da86c79a928e9e1333adae3e6b1759
   languageName: node
   linkType: hard
 

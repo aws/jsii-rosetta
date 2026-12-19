@@ -40,7 +40,8 @@ The current status of `jsii-rosetta` releases is:
 
 | Release | Status      | EOS        | Comment                                                                                                 |
 | ------- | ----------- | ---------- | ------------------------------------------------------------------------------------------------------- |
-| `6.0.x` | Current     | TBD        | ![npm](https://img.shields.io/npm/v/jsii-rosetta/v6.0-latest?label=jsii-rosetta%40v6.0-latest&logo=npm) |
+| `7.1.x` | Current     | TBD        | ![npm](https://img.shields.io/npm/v/jsii-rosetta/v7.1-latest?label=jsii-rosetta%40v7.1-latest&logo=npm) |
+| `6.0.x` | Maintenance | 2027-12-31 | ![npm](https://img.shields.io/npm/v/jsii-rosetta/v6.0-latest?label=jsii-rosetta%40v6.0-latest&logo=npm) |
 | `5.9.x` | Maintenance | 2027-01-01 | ![npm](https://img.shields.io/npm/v/jsii-rosetta/v5.9-latest?label=jsii-rosetta%40v5.9-latest&logo=npm) |
 
 ## :gear: Contributing
@@ -397,11 +398,17 @@ The diagram below shows how data flows through the jsii tools when used together
 `jsii-rosetta` translates snippets in worker threads that run the separate script
 `translate_all_worker.js`. It loads that script from the same directory as its own code.
 Bundlers like esbuild don't detect worker scripts, so if you bundle `jsii-rosetta` you need
-to emit the worker as an extra entry point named `translate_all_worker.js`, next to your bundle:
+to emit the worker as an extra entry point named `translate_all_worker.js`, next to your bundle.
+
+`jsii-rosetta` also uses TypeScript 7, which runs as a native binary that can't be bundled.
+`jsii-rosetta` imports it as `#typescript`, an alias for its `@typescript/native` dependency.
+Map that alias to the package and keep the package external, then install `@typescript/native`
+next to your bundle:
 
 ```sh
 esbuild index.ts jsii-rosetta/translate_all_worker \
-  --bundle --platform=node --outdir=dist '--entry-names=[name]'
+  --bundle --platform=node --outdir=dist '--entry-names=[name]' \
+  --alias:#typescript=@typescript/native --external:@typescript/native
 ```
 
 If the worker script is missing, `translateAll()` throws an error that points to this section.
