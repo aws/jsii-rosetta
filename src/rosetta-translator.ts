@@ -184,8 +184,7 @@ export class RosettaTranslator {
       process.chdir(origDir);
       if (cleanCompilationDir) {
         if (options.cleanup ?? true) {
-          // A stopped TypeScript process can hold on to the directory for a moment on Windows (EBUSY), so retry.
-          await fs.rm(compilationDirectory, { force: true, recursive: true, maxRetries: 10 });
+          await fs.rm(compilationDirectory, { force: true, recursive: true });
         } else {
           logging.info(`Leaving directory uncleaned: ${compilationDirectory}`);
         }
