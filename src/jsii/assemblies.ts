@@ -3,7 +3,7 @@ import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { loadAssemblyFromFile, loadAssemblyFromPath, findAssemblyFile } from '@jsii/spec';
 import * as spec from '@jsii/spec';
-import { fixturize } from '../fixtures';
+import { FixtureLoader } from '../fixtures';
 import * as logging from '../logging';
 import { extractTypescriptSnippetsFromMarkdown } from '../markdown/extract-snippets';
 import {
@@ -235,6 +235,7 @@ export async function allTypeScriptSnippets(
     });
 
   const fixtures = [];
+  const fixtureLoader = new FixtureLoader();
   for (let { snippet, loaded } of sources) {
     const isInfused = snippet.parameters?.infused != null;
 
@@ -247,7 +248,7 @@ export async function allTypeScriptSnippets(
     }
 
     snippet = await withDependencies(loaded, withProjectDirectory(loaded.directory, snippet));
-    fixtures.push(fixturize(snippet, ignoreFixtureErrors));
+    fixtures.push(fixtureLoader.fixturize(snippet, ignoreFixtureErrors));
   }
 
   return fixtures;
