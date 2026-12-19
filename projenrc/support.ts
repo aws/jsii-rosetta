@@ -12,7 +12,7 @@ interface ReleasesDocument {
 export const SUPPORT_POLICY: ReleasesDocument = {
   current: '7.1',
   // Define a different patch version here if a specific feature or bug-fix
-  currentMinVersionNumber: '7.1.0',
+  currentMinVersionNumber: '7.1.1',
   maintenance: {
     // version: End-of-support date
     '5.0': new Date('2024-01-31'),
