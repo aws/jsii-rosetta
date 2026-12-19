@@ -239,6 +239,130 @@ test('Backwards compatibility with literate integ tests', async () => {
   }
 });
 
+function spyOnFileReadError(fileName: string) {
+  const fsModule = jest.requireActual<typeof import('node:fs')>('node:fs');
+  const originalExistsSync = fsModule.existsSync;
+  const originalReadFileSync = fsModule.readFileSync;
+  const existsSyncSpy = jest
+    .spyOn(fsModule, 'existsSync')
+    .mockImplementation((candidate) => String(candidate) === fileName || originalExistsSync(candidate));
+  const readFileSyncSpy = jest.spyOn(fsModule, 'readFileSync').mockImplementation(((...args: unknown[]) => {
+    if (String(args[0]) === fileName) {
+      throw new Error('EACCES: permission denied');
+    }
+    return (originalReadFileSync as (...a: unknown[]) => unknown)(...args);
+  }) as unknown as typeof fsModule.readFileSync);
+
+  return {
+    readFileSyncSpy,
+    restore: () => {
+      existsSyncSpy.mockRestore();
+      readFileSyncSpy.mockRestore();
+    },
+  };
+}
+
+test('loads each fixture only once for multiple snippets', async () => {
+  const fixtureFile = path.join(__dirname, 'fixtures', 'rosetta', 'explicit.ts-fixture');
+  const fsModule = jest.requireActual<typeof import('node:fs')>('node:fs');
+  const existsSyncSpy = jest.spyOn(fsModule, 'existsSync');
+  const readFileSyncSpy = jest.spyOn(fsModule, 'readFileSync');
+
+  try {
+    const snippets = await allTypeScriptSnippets([
+      {
+        assembly: fakeAssembly({
+          readme: {
+            markdown: [
+              '```ts fixture=explicit',
+              'const one = 1;',
+              '```',
+              '```ts fixture=explicit',
+              'const two = 2;',
+              '```',
+              '```ts fixture=explicit',
+              'const three = 3;',
+              '```',
+            ].join('\n'),
+          },
+        }),
+        directory: path.join(__dirname, 'fixtures'),
+      },
+    ]);
+
+    expect(snippets).toHaveLength(3);
+    const sources = snippets.map((snippet) => snippet.completeSource);
+    expect(sources).toEqual([
+      expect.stringContaining('const one = 1;'),
+      expect.stringContaining('const two = 2;'),
+      expect.stringContaining('const three = 3;'),
+    ]);
+    for (const source of sources) {
+      expect(source).toContain('// This is a fixture');
+    }
+    expect(existsSyncSpy.mock.calls.filter(([fileName]) => String(fileName) === fixtureFile)).toHaveLength(1);
+    expect(readFileSyncSpy.mock.calls.filter(([fileName]) => String(fileName) === fixtureFile)).toHaveLength(1);
+  } finally {
+    existsSyncSpy.mockRestore();
+    readFileSyncSpy.mockRestore();
+  }
+});
+
+test('only ignores unreadable literate sources in loose mode', async () => {
+  const directory = path.join(__dirname, 'fixtures');
+  const literateFile = path.join(directory, 'test', 'unreadable.lit.ts');
+  const errorSpy = spyOnFileReadError(literateFile);
+
+  try {
+    const assembly = fakeAssembly({
+      readme: {
+        markdown: ['```ts lit=test/unreadable.lit.ts', 'someExample();', '```'].join('\n'),
+      },
+    });
+
+    const looseSnippets = await allTypeScriptSnippets([{ assembly, directory }], true);
+    expect(looseSnippets).toHaveLength(1);
+    expect(looseSnippets[0].completeSource).toEqual('someExample();');
+    expect(looseSnippets[0].parameters?.[SnippetParameters.$COMPILATION_DIRECTORY]).toEqual(
+      path.join(directory, 'test'),
+    );
+
+    await expect(allTypeScriptSnippets([{ assembly, directory }], false)).rejects.toThrow('EACCES: permission denied');
+  } finally {
+    errorSpy.restore();
+  }
+});
+
+test('reports earlier fixture errors before reading later literate sources', async () => {
+  const directory = path.join(__dirname, 'fixtures');
+  const literateFile = path.join(directory, 'test', 'later.lit.ts');
+  const errorSpy = spyOnFileReadError(literateFile);
+
+  try {
+    const assembly = fakeAssembly({
+      readme: {
+        markdown: [
+          '```ts fixture=missing',
+          'const first = 1;',
+          '```',
+          '```ts lit=test/later.lit.ts',
+          'const second = 2;',
+          '```',
+        ].join('\n'),
+      },
+    });
+
+    await expect(allTypeScriptSnippets([{ assembly, directory }], false)).rejects.toThrow(
+      'Sample uses fixture missing, but not found',
+    );
+    expect(errorSpy.readFileSyncSpy.mock.calls.filter(([fileName]) => String(fileName) === literateFile)).toHaveLength(
+      0,
+    );
+  } finally {
+    errorSpy.restore();
+  }
+});
+
 test('rosetta fixture from submodule is preferred if it exists', async () => {
   const jsiiModule = TestJsiiModule.fromSource(
     {
