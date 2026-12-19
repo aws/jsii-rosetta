@@ -505,8 +505,9 @@ const DIAG_HOST = {
 
 /**
  * Remove slashes from a "where" description, as the TS compiler will interpret it as a directory
- * and we can't have that for compiling literate files
+ * and we can't have that for compiling literate files. The colon of a Windows drive goes too: a name
+ * like `D:.a.b.ts` is relative to the current directory of drive D, not to the compilation directory.
  */
 function removeSlashes(x: string) {
-  return x.replace(/\/|\\/g, '.');
+  return x.replace(/[/\\:]/g, '.');
 }
