@@ -5552,8 +5552,8 @@ __metadata:
   linkType: soft
 
 "jsii@npm:~5.9.1":
-  version: 5.9.65
-  resolution: "jsii@npm:5.9.65"
+  version: 5.9.66
+  resolution: "jsii@npm:5.9.66"
   dependencies:
     "@jsii/check-node": "npm:1.143.0"
     "@jsii/spec": "npm:1.143.0"
@@ -5569,7 +5569,7 @@ __metadata:
     yargs: "npm:^17.7.3"
   bin:
     jsii: bin/jsii
-  checksum: 10c0/208a80eeb6d7bdad1ece6efb765d050d8ffcbef1d3330df3c2792f6630b2affb1e280fb6cb65e52701b6fae0876f7b9a8db60e26fa4b5be8e87ee3f2b2f9587f
+  checksum: 10c0/b54fed61d97f5ba1b6761902a73775c70b0c59c7d8830d06e89ab2269615c6c9bbdddf2118a0b9b158c533484969fd2005174d1c40246719113cef56005eb5f0
   languageName: node
   linkType: hard
 
