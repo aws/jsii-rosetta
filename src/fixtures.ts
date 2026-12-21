@@ -5,9 +5,40 @@ import { TypeScriptSnippet, SnippetParameters, ApiLocation } from './snippet';
 import { createSourceFile, SyntaxKind } from './typescript/ts';
 
 /**
- * Complete snippets with fixtures, if required
+ * A resolved fixture file, or `false` if no fixture was found for the lookup key.
+ *
+ * Caching the "not found" result (instead of just omitting the key) avoids
+ * re-doing the `fs.existsSync` probing for every snippet that references a
+ * fixture which does not exist.
  */
-export function fixturize(snippet: TypeScriptSnippet, loose = false): TypeScriptSnippet {
+type ResolvedFixture = { fileName: string; contents: string } | false;
+
+/**
+ * Caches resolved fixture file contents across many calls to `fixturize`.
+ *
+ * Many snippets typically share the same fixture (a 1:N relationship between
+ * fixtures and snippets). Without a cache, loading fixtures involves two file
+ * system calls (`existsSync` + `readFileSync`) per *snippet* rather than per
+ * unique *fixture*. Callers that process a batch of snippets should create a
+ * single `FixtureCache`, optionally warm it with `resolveFixture` for every
+ * snippet up front (serially, to bound the file system spike), and then reuse
+ * it when calling `fixturize` for each snippet (which can then safely happen
+ * without further file system access).
+ */
+export type FixtureCache = Map<string, ResolvedFixture>;
+
+/**
+ * Complete snippets with fixtures, if required
+ *
+ * @param cache an optional cache shared across multiple calls, to avoid
+ * repeatedly reading the same fixture file from disk. Defaults to a
+ * single-use cache local to this call.
+ */
+export function fixturize(
+  snippet: TypeScriptSnippet,
+  loose = false,
+  cache: FixtureCache = new Map(),
+): TypeScriptSnippet {
   let source = snippet.visibleSource;
   const parameters = snippet.parameters ?? {};
 
@@ -31,10 +62,10 @@ export function fixturize(snippet: TypeScriptSnippet, loose = false): TypeScript
     parameters[SnippetParameters.$COMPILATION_DIRECTORY] = path.join(directory, path.dirname(literateSource));
   } else if (parameters[SnippetParameters.FIXTURE]) {
     // Explicitly requested fixture must exist, unless we are operating in loose mode
-    source = loadAndSubFixture(directory, snippet.location.api, parameters.fixture, source, !loose);
+    source = loadAndSubFixture(directory, snippet.location.api, parameters.fixture, source, !loose, cache);
   } else if (parameters[SnippetParameters.NO_FIXTURE] === undefined) {
     // Don't explicitly request no fixture, load the default.
-    source = loadAndSubFixture(directory, snippet.location.api, 'default', source, false);
+    source = loadAndSubFixture(directory, snippet.location.api, 'default', source, false, cache);
   }
 
   return {
@@ -42,6 +73,69 @@ export function fixturize(snippet: TypeScriptSnippet, loose = false): TypeScript
     completeSource: source,
     parameters,
   };
+}
+
+/**
+ * Resolve (and cache) whichever fixture file `fixturize` would load for this
+ * snippet, without doing any of the substitution work and without throwing
+ * if the fixture turns out to be missing (that error is left for the actual
+ * `fixturize` call to raise, once it knows whether the snippet requires the
+ * fixture to exist).
+ *
+ * Call this for every snippet in a batch, one at a time, before calling
+ * `fixturize` on any of them with the same `cache`. That way the (serial)
+ * file system cost is paid once per unique fixture, not once per snippet.
+ */
+export function warmFixtureCache(snippet: TypeScriptSnippet, cache: FixtureCache): void {
+  const parameters = snippet.parameters ?? {};
+
+  const directory = parameters[SnippetParameters.$PROJECT_DIRECTORY];
+  if (!directory) {
+    return;
+  }
+
+  // The literate-source path reads a markdown/example file directly and
+  // doesn't go through the fixture cache, so there's nothing to warm here.
+  if (parameters[SnippetParameters.LITERATE_SOURCE]) {
+    return;
+  }
+
+  if (parameters[SnippetParameters.FIXTURE]) {
+    resolveFixture(directory, parameters.fixture, snippet.location.api, cache);
+  } else if (parameters[SnippetParameters.NO_FIXTURE] === undefined) {
+    resolveFixture(directory, 'default', snippet.location.api, cache);
+  }
+}
+
+/**
+ * Resolve (and cache) the fixture file for the given lookup key, if one exists.
+ *
+ * This is the only place that touches the file system for fixture lookups.
+ * Calling it ahead of time for a batch of snippets, before running
+ * `fixturize` on any of them, lets the file system work happen once per
+ * unique fixture rather than once per snippet.
+ */
+function resolveFixture(
+  directory: string,
+  fixtureName: string,
+  location: ApiLocation,
+  cache: FixtureCache,
+): ResolvedFixture {
+  const key = [directory, fixtureName, ...submodules(location)].join('\0');
+  const cached = cache.get(key);
+  if (cached !== undefined) {
+    return cached;
+  }
+
+  const candidates = fixtureCandidates(directory, fixtureName, location);
+  const fixtureFileName = candidates.find((n) => fs.existsSync(n));
+
+  const resolved: ResolvedFixture = fixtureFileName
+    ? { fileName: fixtureFileName, contents: fs.readFileSync(fixtureFileName, { encoding: 'utf-8' }) }
+    : false;
+
+  cache.set(key, resolved);
+  return resolved;
 }
 
 function loadLiterateSource(directory: string, literateFileName: string) {
@@ -80,24 +174,23 @@ function loadAndSubFixture(
   fixtureName: string,
   source: string,
   mustExist: boolean,
+  cache: FixtureCache,
 ) {
-  const candidates = fixtureCandidates(directory, fixtureName, location);
-  const fixtureFileName = candidates.find((n) => fs.existsSync(n));
+  const resolved = resolveFixture(directory, fixtureName, location, cache);
 
-  if (!fixtureFileName) {
+  if (!resolved) {
     if (mustExist) {
+      const candidates = fixtureCandidates(directory, fixtureName, location);
       throw new Error(`Sample uses fixture ${fixtureName}, but not found: ${JSON.stringify(candidates)}`);
     }
     return source;
   }
 
-  const fixtureContents = fs.readFileSync(fixtureFileName, {
-    encoding: 'utf-8',
-  });
+  const fixtureContents = resolved.contents;
 
   const subRegex = /[/]{3}[ \t]*here[ \t]*$/im;
   if (!subRegex.test(fixtureContents)) {
-    throw new Error(`Fixture does not contain '/// here': ${fixtureFileName}`);
+    throw new Error(`Fixture does not contain '/// here': ${resolved.fileName}`);
   }
 
   const { imports, statements } = sidelineImports(source);
