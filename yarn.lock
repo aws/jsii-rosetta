@@ -1172,13 +1172,13 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@jsii/check-node@npm:^1.144.0":
-  version: 1.144.0
-  resolution: "@jsii/check-node@npm:1.144.0"
+"@jsii/check-node@npm:^1.500.0":
+  version: 1.500.0
+  resolution: "@jsii/check-node@npm:1.500.0"
   dependencies:
     chalk: "npm:^4.1.2"
     semver: "npm:^7.8.6"
-  checksum: 10c0/ef77aad044b420f5ec643569f7612d28f4c9d126b58484573d3d1592c8b9de90493eff510720942e520d3ebab528c5b7655abeb1e8ad342f9037f091cf674403
+  checksum: 10c0/21283c9c5dcb5caf151e32d3f683d047d07e0de69263d32bfb2df5b285fb2a3e1f63a425f50a98ba9d9280b793a3e4230ae1a8e6842ca7d06aee028fa10344ed
   languageName: node
   linkType: hard
 
@@ -1189,10 +1189,10 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@jsii/spec@npm:^1.144.0":
-  version: 1.144.0
-  resolution: "@jsii/spec@npm:1.144.0"
-  checksum: 10c0/ad8aace7fade69b0d1e6045287e522cd12635f7566ac83f2426893c7f1f8389e9bff12c87d76bb64b6acd210c849172c53be27086e97fae8187ae439e98cf8da
+"@jsii/spec@npm:^1.500.0":
+  version: 1.500.0
+  resolution: "@jsii/spec@npm:1.500.0"
+  checksum: 10c0/97d26ddd8659a8f490e958d2c6cec92b09a049b0face4532ae88448e21e4ef77cc8a47eadaae12bb4838d7ef876023aac04151e56ede76e7a88174e6abcdec85
   languageName: node
   linkType: hard
 
@@ -5420,8 +5420,8 @@ __metadata:
   dependencies:
     "@actions/core": "npm:^1.11.1"
     "@actions/github": "npm:^5.1.1"
-    "@jsii/check-node": "npm:^1.144.0"
-    "@jsii/spec": "npm:^1.144.0"
+    "@jsii/check-node": "npm:^1.500.0"
+    "@jsii/spec": "npm:^1.500.0"
     "@types/commonmark": "npm:^0.27.10"
     "@types/jest": "npm:^30"
     "@types/node": "npm:^22"
