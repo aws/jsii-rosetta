@@ -308,6 +308,100 @@ test('loads each fixture only once for multiple snippets', async () => {
   }
 });
 
+test('caches missing fixture candidate lookups across snippets', async () => {
+  const directory = path.join(__dirname, 'fixtures');
+  const missingSubmoduleFixture = path.join(directory, 'rosetta', 'submodule', 'explicit.ts-fixture');
+  const rootFixture = path.join(directory, 'rosetta', 'explicit.ts-fixture');
+  const fsModule = jest.requireActual<typeof import('node:fs')>('node:fs');
+  const existsSyncSpy = jest.spyOn(fsModule, 'existsSync');
+  const readFileSyncSpy = jest.spyOn(fsModule, 'readFileSync');
+
+  try {
+    const snippets = await allTypeScriptSnippets([
+      {
+        assembly: fakeAssembly({
+          submodules: {
+            'my.submodule': {
+              readme: {
+                markdown: [
+                  '```ts fixture=explicit',
+                  'const one = 1;',
+                  '```',
+                  '```ts fixture=explicit',
+                  'const two = 2;',
+                  '```',
+                ].join('\n'),
+              },
+            },
+          },
+        }),
+        directory,
+      },
+    ]);
+
+    expect(snippets).toHaveLength(2);
+    expect(snippets.map((snippet) => snippet.completeSource)).toEqual([
+      expect.stringContaining('const one = 1;'),
+      expect.stringContaining('const two = 2;'),
+    ]);
+    for (const snippet of snippets) {
+      expect(snippet.completeSource).toContain('// This is a fixture');
+    }
+    expect(existsSyncSpy.mock.calls.filter(([fileName]) => String(fileName) === missingSubmoduleFixture)).toHaveLength(
+      1,
+    );
+    expect(existsSyncSpy.mock.calls.filter(([fileName]) => String(fileName) === rootFixture)).toHaveLength(1);
+    expect(readFileSyncSpy.mock.calls.filter(([fileName]) => String(fileName) === rootFixture)).toHaveLength(1);
+  } finally {
+    existsSyncSpy.mockRestore();
+    readFileSyncSpy.mockRestore();
+  }
+});
+
+test('loads each literate source only once for multiple snippets', async () => {
+  const literateFile = path.join('/package', 'test/integ.example.lit.ts');
+  const unpatch = patchFs(
+    Volume.fromJSON({
+      '/package/test/integ.example.lit.ts': '# Some literate source file',
+    }),
+  );
+  const fsModule = jest.requireActual<typeof import('node:fs')>('node:fs');
+  const existsSyncSpy = jest.spyOn(fsModule, 'existsSync');
+  const readFileSyncSpy = jest.spyOn(fsModule, 'readFileSync');
+
+  try {
+    const snippets = await allTypeScriptSnippets([
+      {
+        assembly: fakeAssembly({
+          readme: {
+            markdown: [
+              '```ts lit=test/integ.example.lit.ts',
+              'firstExample();',
+              '```',
+              '```ts lit=test/integ.example.lit.ts',
+              'secondExample();',
+              '```',
+            ].join('\n'),
+          },
+        }),
+        directory: '/package',
+      },
+    ]);
+
+    expect(snippets).toHaveLength(2);
+    expect(snippets.map((snippet) => snippet.completeSource)).toEqual([
+      '# Some literate source file',
+      '# Some literate source file',
+    ]);
+    expect(existsSyncSpy.mock.calls.filter(([fileName]) => String(fileName) === literateFile)).toHaveLength(1);
+    expect(readFileSyncSpy.mock.calls.filter(([fileName]) => String(fileName) === literateFile)).toHaveLength(1);
+  } finally {
+    existsSyncSpy.mockRestore();
+    readFileSyncSpy.mockRestore();
+    unpatch();
+  }
+});
+
 test('only ignores unreadable literate sources in loose mode', async () => {
   const directory = path.join(__dirname, 'fixtures');
   const literateFile = path.join(directory, 'test', 'unreadable.lit.ts');

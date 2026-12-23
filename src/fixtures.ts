@@ -86,7 +86,7 @@ export class FixtureLoader {
   /**
    * Load the fixture with the given name, and substitute the source into it
    *
-   * If no fixture could be found and `mustExist` is true, and error will be thrown.
+   * If no fixture could be found and `mustExist` is true, an error will be thrown.
    */
   private loadAndSubFixture(
     directory: string,
