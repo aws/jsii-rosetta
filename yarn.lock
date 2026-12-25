@@ -1225,13 +1225,13 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@jsii/check-node@npm:1.143.0":
-  version: 1.143.0
-  resolution: "@jsii/check-node@npm:1.143.0"
+"@jsii/check-node@npm:1.144.0":
+  version: 1.144.0
+  resolution: "@jsii/check-node@npm:1.144.0"
   dependencies:
     chalk: "npm:^4.1.2"
     semver: "npm:^7.8.6"
-  checksum: 10c0/f828ba4d536ab380866529499b230d40d9c5716e184e53fbaa84fb80ac15a085549a911570d0e6c8a1e459c5f7eed70faa2955b58bb5ddb8675a97f162187493
+  checksum: 10c0/ef77aad044b420f5ec643569f7612d28f4c9d126b58484573d3d1592c8b9de90493eff510720942e520d3ebab528c5b7655abeb1e8ad342f9037f091cf674403
   languageName: node
   linkType: hard
 
@@ -1245,10 +1245,10 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@jsii/spec@npm:1.143.0":
-  version: 1.143.0
-  resolution: "@jsii/spec@npm:1.143.0"
-  checksum: 10c0/ac3d402bb7c9da3ab096cf7cab842b10aff07f5fbecbd7d999ef77addae4f82ee038d3f302b719e336a6aca6fdb9526edc89bf778aa911591227534336af7dcf
+"@jsii/spec@npm:1.144.0":
+  version: 1.144.0
+  resolution: "@jsii/spec@npm:1.144.0"
+  checksum: 10c0/ad8aace7fade69b0d1e6045287e522cd12635f7566ac83f2426893c7f1f8389e9bff12c87d76bb64b6acd210c849172c53be27086e97fae8187ae439e98cf8da
   languageName: node
   linkType: hard
 
@@ -5552,11 +5552,11 @@ __metadata:
   linkType: soft
 
 "jsii@npm:~5.9.1":
-  version: 5.9.66
-  resolution: "jsii@npm:5.9.66"
+  version: 5.9.67
+  resolution: "jsii@npm:5.9.67"
   dependencies:
-    "@jsii/check-node": "npm:1.143.0"
-    "@jsii/spec": "npm:1.143.0"
+    "@jsii/check-node": "npm:1.144.0"
+    "@jsii/spec": "npm:1.144.0"
     case: "npm:^1.6.3"
     chalk: "npm:^4"
     fast-deep-equal: "npm:^3.1.3"
@@ -5569,7 +5569,7 @@ __metadata:
     yargs: "npm:^17.7.3"
   bin:
     jsii: bin/jsii
-  checksum: 10c0/b54fed61d97f5ba1b6761902a73775c70b0c59c7d8830d06e89ab2269615c6c9bbdddf2118a0b9b158c533484969fd2005174d1c40246719113cef56005eb5f0
+  checksum: 10c0/774d9f4fcb9d656766859ec3ad1597f1d93e004b7c23203565ebc44fb0405847594ec3e92be4c0ddfa4839e1e967161df29940e408f41aa47e6e0475a9756147
   languageName: node
   linkType: hard
 
