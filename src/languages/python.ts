@@ -111,7 +111,7 @@ export class PythonVisitor extends DefaultVisitor<PythonLanguageContext> {
    * Bump this when you change something in the implementation to invalidate
    * existing cached translations.
    */
-  public static readonly VERSION = '4';
+  public static readonly VERSION = '5';
 
   public readonly language = TargetLanguage.PYTHON;
   public readonly defaultContext = {};
