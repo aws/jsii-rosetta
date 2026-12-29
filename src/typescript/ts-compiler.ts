@@ -30,7 +30,13 @@ export class TypeScriptCompiler {
       return filename;
     });
 
-    const { program, checker, dispose } = ts.createInMemoryProgram(filenames, files, STANDARD_COMPILER_OPTIONS);
+    const { program, checker, dispose } = ts.createInMemoryProgram(filenames, files, {
+      ...STANDARD_COMPILER_OPTIONS,
+      // With TypeScript 7, `getGlobalDiagnostics` checks every file of the program. Almost all of them are declaration
+      // files of libraries, and checking those takes much longer than checking the sources. The option skips every
+      // declaration file, so leave it off if a source is one: its errors would be lost.
+      skipLibCheck: !filenames.some(isDeclarationFile),
+    });
 
     try {
       const rootFiles = filenames.map((filename) => {
@@ -47,6 +53,14 @@ export class TypeScriptCompiler {
       throw e;
     }
   }
+}
+
+/**
+ * Whether TypeScript takes a file with a name that ends in `.ts` for a declaration file. That includes names like
+ * `file.d.css.ts`, and so also `library.d.Thing-example.ts`.
+ */
+function isDeclarationFile(filename: string): boolean {
+  return path.basename(filename).includes('.d.');
 }
 
 export interface CompilationResult {
