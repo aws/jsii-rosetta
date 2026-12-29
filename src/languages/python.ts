@@ -111,7 +111,7 @@ export class PythonVisitor extends DefaultVisitor<PythonLanguageContext> {
    * Bump this when you change something in the implementation to invalidate
    * existing cached translations.
    */
-  public static readonly VERSION = '4';
+  public static readonly VERSION = '5';
 
   public readonly language = TargetLanguage.PYTHON;
   public readonly defaultContext = {};
@@ -229,7 +229,10 @@ export class PythonVisitor extends DefaultVisitor<PythonLanguageContext> {
     ) {
       return new OTree(
         [],
-        propertiesOfStruct(explodedParameter.type, context).map((prop) => new OTree([prop.name, '=', prop.name])),
+        propertiesOfStruct(explodedParameter.type, context).map((prop) => {
+          const name = mangleIdentifier(prop.name);
+          return new OTree([name, '=', name]);
+        }),
         { separator: ', ' },
       );
     }
@@ -379,7 +382,7 @@ export class PythonVisitor extends DefaultVisitor<PythonLanguageContext> {
 
     function renderStructProperty(prop: StructProperty): string {
       const sfx = structPropertyAcceptsUndefined(prop) ? '=None' : '';
-      return prop.name + sfx;
+      return mangleIdentifier(prop.name) + sfx;
     }
   }
 
