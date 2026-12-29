@@ -229,7 +229,10 @@ export class PythonVisitor extends DefaultVisitor<PythonLanguageContext> {
     ) {
       return new OTree(
         [],
-        propertiesOfStruct(explodedParameter.type, context).map((prop) => new OTree([prop.name, '=', prop.name])),
+        propertiesOfStruct(explodedParameter.type, context).map((prop) => {
+          const name = mangleIdentifier(prop.name);
+          return new OTree([name, '=', name]);
+        }),
         { separator: ', ' },
       );
     }
@@ -379,7 +382,7 @@ export class PythonVisitor extends DefaultVisitor<PythonLanguageContext> {
 
     function renderStructProperty(prop: StructProperty): string {
       const sfx = structPropertyAcceptsUndefined(prop) ? '=None' : '';
-      return prop.name + sfx;
+      return mangleIdentifier(prop.name) + sfx;
     }
   }
 
