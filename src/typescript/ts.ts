@@ -127,6 +127,21 @@ export function createInMemoryProgram(
 }
 
 /**
+ * Whether the TypeScript process still answers questions about a program. It does not if the process died.
+ *
+ * Use this after an error, to tell a dead process from one that could not answer a single question.
+ */
+export function canStillRead(program: Program): boolean {
+  try {
+    // A small question that is always sent to the process that holds the program
+    program.getConfigFileParsingDiagnostics();
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/**
  * The declarations of a symbol. The API hands out handles for them, which are read from the TypeScript process when
  * resolved.
  */

@@ -4,7 +4,8 @@ import { testSnippetLocation } from './testutil';
 import { SnippetTranslator, TargetLanguage, Translator, TypeScriptSnippet } from '../lib';
 import { AstRenderer } from '../lib/renderer';
 import { SyntaxKindCounter } from '../lib/typescript/syntax-kind-counter';
-import { closeTypeScript } from '../lib/typescript/ts';
+import { closeTypeScript, Program } from '../lib/typescript/ts';
+import { TypeScriptCompiler } from '../lib/typescript/ts-compiler';
 
 /** The compiler processes that were started during the test, the most recent one last */
 let compilers: childProcess.ChildProcess[];
@@ -40,6 +41,24 @@ function beforeNextCall<A extends object>(object: A, method: keyof A & string, b
   });
 }
 
+/**
+ * Replace a method of the next program that is compiled
+ */
+function replaceInNextProgram<K extends keyof Program>(method: K, replacement: (original: Program[K]) => unknown) {
+  const compile = TypeScriptCompiler.prototype.compileBatchInMemory;
+  jest
+    .spyOn(TypeScriptCompiler.prototype, 'compileBatchInMemory')
+    .mockImplementationOnce(function (this: TypeScriptCompiler, ...args) {
+      const compilation = compile.apply(this, args);
+      const original = compilation.program[method];
+      Object.defineProperty(compilation.program, method, { value: replacement(original) });
+      return compilation;
+    });
+}
+
+/** An example that does not compile, and that is rendered without reading anything from the compiler */
+const FAILING_EXAMPLE: TypeScriptSnippet = { visibleSource: 'return 5;', location: testSnippetLocation('failing') };
+
 function example(name: string): TypeScriptSnippet {
   return { visibleSource: `console.log("${name}");`, location: testSnippetLocation(name) };
 }
@@ -69,6 +88,48 @@ test('a batch that the compiler dies in fails with the original error, and the n
 
   expect(translateBatch('b')).toEqual(['print("b")']);
   expect(compilers).toHaveLength(2);
+});
+
+test.each([
+  'getGlobalDiagnostics',
+  'getSyntacticDiagnostics',
+  'getDeclarationDiagnostics',
+  'getSemanticDiagnostics',
+] as const)('an example is not taken for compiling when the compiler dies in %s', (method) => {
+  replaceInNextProgram(method, (original) => (fileName: string) => {
+    killCompiler();
+    return original(fileName);
+  });
+
+  expect(() => new Translator(true).translate(FAILING_EXAMPLE)).toThrow();
+
+  expect(new Translator(true).translate(FAILING_EXAMPLE).snippet.didCompile).toBe(false);
+  expect(compilers).toHaveLength(2);
+});
+
+test.each([
+  {
+    failure: 'returns an error',
+    getDiagnostics: (original: Program['getSemanticDiagnostics']) => () => original('not-in-the-program.ts'),
+    logged: [[expect.stringContaining('Failed to execute getSemanticDiagnostics')]],
+  },
+  {
+    failure: 'hits a "Debug Failure"',
+    getDiagnostics: () => () => {
+      throw new Error('Debug Failure. False expression.');
+    },
+    logged: [],
+  },
+])('an example is still translated when a compiler that stays alive $failure', ({ getDiagnostics, logged }) => {
+  const consoleError = jest.spyOn(console, 'error').mockImplementation(() => {});
+  replaceInNextProgram('getSemanticDiagnostics', getDiagnostics);
+
+  const translated = new Translator(true).translate(example('a'));
+
+  expect(translated.get(TargetLanguage.PYTHON)?.source).toEqual('print("a")');
+  expect(consoleError.mock.calls).toEqual(logged);
+  expect(translateBatch('b')).toEqual(['print("b")']);
+  expect(compilers).toHaveLength(1);
 });
 
 test('translations survive when the compiler dies before it can release them, and the next batch uses a new one', () => {

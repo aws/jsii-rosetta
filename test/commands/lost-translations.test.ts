@@ -108,6 +108,46 @@ describe('when the compiler dies', () => {
     );
   });
 
+  test('while it checks an example, extract does not store the example as compiling', async () => {
+    const { moduleDirectory } = assemblyWithExamples(['return 5;']);
+    const tabletFile = path.join(moduleDirectory, DEFAULT_TABLET_NAME);
+
+    const result = rosetta(['extract', moduleDirectory, '--strict'], 'check:1');
+
+    expect(result.exitCode).toBe(1);
+    expect(result.stderr).toContain('1 example has no translation');
+    expect(causeOf(result, 'snippet')).toContain('getSemanticDiagnostics');
+    expect(await translatedExamples(tabletFile)).toEqual([]);
+
+    // The next run finds the error in the example
+    const nextResult = rosetta(['extract', moduleDirectory, '--strict']);
+
+    expect(nextResult.exitCode).toBe(1);
+    expect(nextResult.stderr).toContain('TS1108');
+    expect(nextResult.stderr).not.toContain('no translation');
+    const { translatedSnippets } = await LanguageTablet.fromFile(tabletFile);
+    expect(translatedSnippets.map((snippet) => snippet.snippet.didCompile)).toEqual([false]);
+  });
+
+  test('while it checks a batch, extract fails and loses only that batch', async () => {
+    const others = [1, 2, 5, 6].map(compilingExample);
+    const { moduleDirectory } = assemblyWithExamples([
+      others[0],
+      others[1],
+      'return 3;',
+      'return 4;',
+      others[2],
+      others[3],
+    ]);
+
+    const result = rosetta(['extract', moduleDirectory, '--batch', '2'], 'check:2');
+
+    expect(result.exitCode).toBe(1);
+    expect(result.stderr).toContain('2 examples have no translation');
+    expect(causeOf(result, 'batch')).toContain('getSemanticDiagnostics');
+    expect(await translatedExamples(path.join(moduleDirectory, DEFAULT_TABLET_NAME))).toEqual(others);
+  });
+
   test('while it translates an example without --batch, extract fails and loses only that example', async () => {
     const { moduleDirectory } = assemblyWithExamples(examples);
 

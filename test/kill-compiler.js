@@ -3,6 +3,7 @@
  * KILL_COMPILER.
  *
  * - `create:N`: right before the Nth compilation is created
+ * - `check:N`: after the Nth compilation is created, when the errors in its first example are requested
  * - `render:N`: after the Nth compilation is created, when its first example is rendered
  */
 const { isMainThread } = require('node:worker_threads');
@@ -31,7 +32,18 @@ if (!isMainThread) {
   TypeScriptCompiler.prototype.compileBatchInMemory = function (...args) {
     compilations += 1;
     killIfAt('create');
-    return compile.apply(this, args);
+    const compilation = compile.apply(this, args);
+
+    const { program } = compilation;
+    const original = program.getSemanticDiagnostics;
+    Object.defineProperty(program, 'getSemanticDiagnostics', {
+      // Named, so that it shows in the stack of the error like the original does
+      value: function getSemanticDiagnostics(...files) {
+        killIfAt('check');
+        return original.apply(program, files);
+      },
+    });
+    return compilation;
   };
 
   const convert = AstRenderer.prototype.convert;

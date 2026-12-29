@@ -220,10 +220,12 @@ class InternalSnippetTranslator implements ISnippetTranslator {
       const program = this.compilation.program;
       const fileName = this.compilation.rootFile.fileName;
       const diagnostics = [
-        ...neverThrowing('getGlobalDiagnostics', () => program.getGlobalDiagnostics()),
-        ...neverThrowing('getSyntacticDiagnostics', () => program.getSyntacticDiagnostics(fileName)),
-        ...neverThrowing('getDeclarationDiagnostics', () => program.getDeclarationDiagnostics(fileName)),
-        ...neverThrowing('getSemanticDiagnostics', () => program.getSemanticDiagnostics(fileName)),
+        ...ignoreCompilerErrors(program, 'getGlobalDiagnostics', () => program.getGlobalDiagnostics()),
+        ...ignoreCompilerErrors(program, 'getSyntacticDiagnostics', () => program.getSyntacticDiagnostics(fileName)),
+        ...ignoreCompilerErrors(program, 'getDeclarationDiagnostics', () =>
+          program.getDeclarationDiagnostics(fileName),
+        ),
+        ...ignoreCompilerErrors(program, 'getSemanticDiagnostics', () => program.getSemanticDiagnostics(fileName)),
       ];
 
       if (snippet.strict) {
@@ -398,15 +400,22 @@ export class BatchSnippetTranslator {
 }
 
 /**
- * Intercepts all exceptions thrown by the wrapped call, and logs them to
+ * Intercepts exceptions thrown by the wrapped call, and logs them to
  * console.error instead of re-throwing, then returns an empty array. This
  * is here to avoid compiler crashes due to broken code examples that cause
  * the TypeScript compiler to hit a "Debug Failure".
+ *
+ * Re-throws if the compiler is gone. It did not check the example then, so an
+ * empty array would mean that the example compiles.
  */
-function neverThrowing<R>(name: string, call: () => readonly R[]): readonly R[] {
+function ignoreCompilerErrors<R>(program: ts.Program, name: string, call: () => readonly R[]): readonly R[] {
   try {
     return call();
   } catch (err: any) {
+    if (!ts.canStillRead(program)) {
+      throw err;
+    }
+
     const isExpectedTypescriptError = err.message.includes('Debug Failure');
 
     if (!isExpectedTypescriptError) {
