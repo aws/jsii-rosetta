@@ -30,11 +30,15 @@ export function translateMarkdown(
     markdown.contents,
     new MarkdownRenderer(),
     new ReplaceTypeScriptTransform(location, opts.strict ?? false, (tsSnippet) => {
-      const translated = translator.translatorFor(tsSnippet).renderUsing(visitor);
-      return {
-        language: opts.languageIdentifier ?? '',
-        source: translated,
-      };
+      const snippetTranslator = translator.translatorFor(tsSnippet);
+      try {
+        return {
+          language: opts.languageIdentifier ?? '',
+          source: snippetTranslator.renderUsing(visitor),
+        };
+      } finally {
+        snippetTranslator.dispose();
+      }
     }),
   );
 

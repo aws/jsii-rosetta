@@ -7,6 +7,7 @@
 import * as ast from '#typescript/ast';
 import { API } from '#typescript/sync';
 import type { Checker, Diagnostic, Program, Symbol } from '#typescript/sync';
+import * as logging from '../logging';
 
 export * from '#typescript/ast';
 export {
@@ -35,31 +36,109 @@ function api(): API {
  * delete a directory that a running process has as its current directory, so the process must be stopped first.
  */
 export function closeTypeScript(): void {
-  sharedApi?.close();
+  const closing = sharedApi;
   sharedApi = undefined;
+  try {
+    closing?.close();
+  } catch (e) {
+    // Closing first releases everything that is still held, which fails if the process is dead. It ends the process
+    // even then, so there is nothing left to do.
+    logging.debug(`TypeScript did not close cleanly: ${e}`);
+  }
 }
 
 /**
- * Parse source text that is not part of a program.
+ * Something that the TypeScript process keeps in memory until it is released
  */
-export function createSourceFile(fileName: string, sourceText: string): ast.SourceFile {
-  return api().createSourceFile(fileName, sourceText).sourceFile;
+export interface Disposable {
+  /**
+   * Release the memory. Can be called more than once, and never throws.
+   */
+  dispose(): void;
+}
+
+/**
+ * Have the TypeScript process create something that it keeps in memory until it is released.
+ *
+ * If creating or releasing fails, the process is most likely dead. It is closed, so that the next use starts a new one.
+ */
+function hold<A extends Disposable>(create: (typescript: API) => A): { held: A } & Disposable {
+  const owner = api();
+  const closeOwner = () => {
+    // Leave the process alone if it already replaced the one that failed
+    if (sharedApi === owner) {
+      closeTypeScript();
+    }
+  };
+
+  let held: A;
+  try {
+    held = create(owner);
+  } catch (e) {
+    closeOwner();
+    throw e;
+  }
+
+  return {
+    held,
+    dispose() {
+      try {
+        held.dispose();
+      } catch (e) {
+        // Not an error for the caller: everything it needed has been read already
+        logging.debug(`Restarting TypeScript, because it could not release memory: ${e}`);
+        closeOwner();
+      }
+    },
+  };
+}
+
+/**
+ * Parse source text that is not part of a program, and release the result after `read` is done with it.
+ */
+export function withSourceFile<A>(fileName: string, sourceText: string, read: (sourceFile: ast.SourceFile) => A): A {
+  const { held, dispose } = hold((typescript) => typescript.createSourceFile(fileName, sourceText));
+  try {
+    return read(held.sourceFile);
+  } finally {
+    dispose();
+  }
 }
 
 /**
  * Create a program for files that only exist in memory. Files that are not in `files` are read from disk.
+ *
+ * The program and the checker read from the TypeScript process on demand, so dispose the result after the last use of
+ * either.
  */
 export function createInMemoryProgram(
   rootFiles: string[],
   files: Record<string, string>,
   compilerOptions: Record<string, unknown>,
-): { program: Program; checker: Checker } {
-  const snapshot = api().createSnapshot({
-    createPrograms: [{ rootFiles, compilerOptions }],
-    fileSystem: { kind: 'layer', files },
-  });
-  const [project] = snapshot.getProjects();
-  return { program: project.program, checker: project.checker };
+): { program: Program; checker: Checker } & Disposable {
+  const { held, dispose } = hold((typescript) =>
+    typescript.createSnapshot({
+      createPrograms: [{ rootFiles, compilerOptions }],
+      fileSystem: { kind: 'layer', files },
+    }),
+  );
+  const [project] = held.getProjects();
+  return { program: project.program, checker: project.checker, dispose };
+}
+
+/**
+ * Whether the TypeScript process still answers questions about a program. It does not if the process died.
+ *
+ * Use this after an error, to tell a dead process from one that could not answer a single question.
+ */
+export function canStillRead(program: Program): boolean {
+  try {
+    // A small question that is always sent to the process that holds the program
+    program.getConfigFileParsingDiagnostics();
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 /**

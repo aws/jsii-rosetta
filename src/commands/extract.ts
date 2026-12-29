@@ -18,6 +18,13 @@ import { groupBy, isDefined } from '../util';
 export interface ExtractResult {
   diagnostics: RosettaDiagnostic[];
   tablet: LanguageTablet;
+
+  /**
+   * The examples that had to be translated, but have no translation
+   *
+   * An example that does not compile still has a translation, so it is not in this list.
+   */
+  untranslated: TypeScriptSnippet[];
   timings?: SnippetTimingInfo[];
 }
 
@@ -184,6 +191,7 @@ export async function extractSnippets(
 
   const diagnostics = [];
   const timings: SnippetTimingInfo[] = [];
+  let untranslated: TypeScriptSnippet[] = [];
   if (snippets.length > 0) {
     logging.info('Translating');
     const startTime = Date.now();
@@ -202,6 +210,10 @@ export async function extractSnippets(
     );
     diagnostics.push(...result.diagnostics);
     timings.push(...(result.timings ?? []));
+
+    // Look for every example by its key. The number of translations can be lower than the number of examples without
+    // anything missing, because identical examples in the same location share one translation.
+    untranslated = snippets.filter((snippet) => !translator.tablet.tryGetSnippet(snippetKey(snippet)));
   } else {
     logging.info('Nothing left to translate');
   }
@@ -237,7 +249,7 @@ export async function extractSnippets(
     await output.save(options.cacheToFile, options.compressCacheToFile);
   }
 
-  return { diagnostics, tablet: translator.tablet, timings };
+  return { diagnostics, tablet: translator.tablet, untranslated, timings };
 }
 
 /**
