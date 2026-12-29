@@ -15,7 +15,7 @@ import { TranslateResult, translateTypeScript, RosettaDiagnostic, formatTimingTa
 import { getVisitorFromLanguage, TargetLanguage } from './languages';
 import * as logging from './logging';
 import { emitSupportPolicyInformation } from './support';
-import { File, fmap, printDiagnostics } from './util';
+import { File, fmap, partition, printDiagnostics } from './util';
 
 async function main() {
   await emitSupportPolicyInformation();
@@ -282,7 +282,16 @@ async function main() {
           ? await extractAndInfuse(absAssemblies, extractOptions)
           : await extractSnippets(absAssemblies, extractOptions);
 
-        handleDiagnostics(result.diagnostics, args.fail, result.tablet.count);
+        // What caused a missing translation is reported apart from the other diagnostics
+        const isMissing = result.untranslated.length > 0;
+        const [failures, diagnostics] = partition(
+          result.diagnostics,
+          (diag) => isMissing && diag.isTranslationFailure === true,
+        );
+        handleDiagnostics(diagnostics, args.fail, result.tablet.count);
+        if (isMissing) {
+          handleUntranslated(result.untranslated.length, failures);
+        }
 
         // Print timing table at the very end
         if (result.timings && result.timings.length > 0) {
@@ -566,6 +575,20 @@ function handleDiagnostics(diagnostics: readonly RosettaDiagnostic[], fail: bool
     printDiagnostics(diagnostics, process.stderr, process.stderr.isTTY);
     logging.warn(`${diagnostics.length} diagnostics encountered in ${snippetCount} snippets`);
   }
+}
+
+/**
+ * Print why examples have no translation and set the exit code
+ *
+ * This does not depend on '--fail', and prints every reason no matter how many other diagnostics there are: the
+ * translations can't be published like this, and there is nothing wrong with the examples.
+ */
+function handleUntranslated(count: number, failures: readonly RosettaDiagnostic[]) {
+  for (const failure of failures) {
+    process.stderr.write(failure.formattedMessage);
+  }
+  logging.error(`${count} ${count === 1 ? 'example has' : 'examples have'} no translation, see the errors above`);
+  process.exitCode = 1;
 }
 
 /**

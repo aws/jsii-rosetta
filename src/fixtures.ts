@@ -2,7 +2,7 @@ import * as fs from 'node:fs';
 import * as path from 'node:path';
 
 import { TypeScriptSnippet, SnippetParameters, ApiLocation } from './snippet';
-import { createSourceFile, SyntaxKind } from './typescript/ts';
+import { SyntaxKind, withSourceFile } from './typescript/ts';
 
 /**
  * Complete snippets with fixtures, if required
@@ -177,22 +177,23 @@ function sidelineImports(source: string): {
   imports: string;
   statements: string;
 } {
-  let imports = '';
-  let statements = '';
+  return withSourceFile('index.ts', source, (sourceFile) => {
+    let imports = '';
+    let statements = '';
 
-  const sourceFile = createSourceFile('index.ts', source);
-  for (const statement of sourceFile.statements) {
-    if (
-      statement.kind === SyntaxKind.ImportDeclaration ||
-      statement.kind === SyntaxKind.ImportEqualsDeclaration ||
-      (statement.kind === SyntaxKind.VariableStatement &&
-        statement.getChildAt(0)?.getChildAt(0)?.kind === SyntaxKind.DeclareKeyword)
-    ) {
-      imports += statement.getFullText(sourceFile);
-    } else {
-      statements += statement.getFullText(sourceFile);
+    for (const statement of sourceFile.statements) {
+      if (
+        statement.kind === SyntaxKind.ImportDeclaration ||
+        statement.kind === SyntaxKind.ImportEqualsDeclaration ||
+        (statement.kind === SyntaxKind.VariableStatement &&
+          statement.getChildAt(0)?.getChildAt(0)?.kind === SyntaxKind.DeclareKeyword)
+      ) {
+        imports += statement.getFullText(sourceFile);
+      } else {
+        statements += statement.getFullText(sourceFile);
+      }
     }
-  }
 
-  return { imports, statements };
+    return { imports, statements };
+  });
 }

@@ -9,6 +9,7 @@ import {
   RosettaTranslatorOptions,
   DEFAULT_TABLET_NAME,
   TranslatedSnippet,
+  TypeScriptSnippet,
   typeScriptSnippetFromVisibleSource,
   DEFAULT_TABLET_NAME_COMPRESSED,
 } from '../../lib';
@@ -1239,6 +1240,42 @@ test('batch compilation preserves line numbers in error messages', async () => {
     lineNumberAssembly.cleanup();
   }
 });
+
+test.each([{ loose: false }, { loose: true }])(
+  'returns the examples that were translated without getting a translation (loose: $loose)',
+  async ({ loose }) => {
+    const example = (method: string) =>
+      `\`\`\`ts\nimport { ClassA } from 'my_assembly';\nnew ClassA().${method}();\n\`\`\`\n`;
+    const readme = (...methods: string[]) => ({ markdown: methods.map(example).join('\n') });
+    const options = { ...defaultExtractOptions, includeCompilerDiagnostics: true, loose };
+
+    // GIVEN - an example that was translated before
+    assembly.assembly.readme = readme('someMethod');
+    assembly.updateAssembly();
+    expect((await extract.extractSnippets([assembly.moduleDirectory], options)).untranslated).toEqual([]);
+
+    // WHEN - only one of the new examples gets a translation, and that one does not compile and is there twice
+    assembly.assembly.readme = readme('someMethod', 'doesNotExist', 'doesNotExist', 'lost');
+    assembly.updateAssembly();
+    const result = await extract.extractSnippets([assembly.moduleDirectory], {
+      ...options,
+      translatorFactory: (o) => {
+        const translator = new RosettaTranslator(o);
+        const translateAll = translator.translateAll.bind(translator);
+        translator.translateAll = async (snippets: TypeScriptSnippet[], opts?: any) =>
+          translateAll(
+            snippets.filter((s) => !s.visibleSource.includes('lost')),
+            opts,
+          );
+        return translator;
+      },
+    });
+
+    // THEN
+    expect(result.diagnostics).toHaveLength(2);
+    expect(result.untranslated.map((s) => s.visibleSource)).toEqual([expect.stringContaining('lost')]);
+  },
+);
 
 describe('timing feature', () => {
   test('TIMING=1 returns timing data for printing at the end', async () => {

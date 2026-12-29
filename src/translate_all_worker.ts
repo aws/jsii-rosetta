@@ -9,7 +9,7 @@ import { formatLocation, TypeScriptSnippet } from './snippet';
 import { snippetKey } from './tablets/key';
 import { TranslatedSnippetSchema } from './tablets/schema';
 import { TranslatedSnippet } from './tablets/tablets';
-import { RosettaDiagnostic, makeRosettaDiagnostic, makeTimingDiagnostic, Translator } from './translate';
+import { RosettaDiagnostic, makeTimingDiagnostic, makeTranslationFailure, Translator } from './translate';
 import { TranslateAllResult } from './translate_all';
 import { closeTypeScript } from './typescript/ts';
 
@@ -56,7 +56,7 @@ function batchTranslateAll(snippets: TypeScriptSnippet[], includeCompilerDiagnos
     const results = translator.translateSnippets(snippets);
     translatedSnippets.push(...results);
   } catch (e: any) {
-    failures.push(makeRosettaDiagnostic(true, `rosetta: error translating batch: ${e}\n${e.stack}`));
+    failures.push(makeTranslationFailure(`rosetta: error translating batch: ${e}\n${e.stack}\n`));
   }
 
   return {
@@ -86,7 +86,7 @@ export function singleThreadedTranslateAll(
       translatedSnippets.push(translator.translate(block));
     } catch (e: any) {
       failures.push(
-        makeRosettaDiagnostic(true, `rosetta: error translating snippet: ${e}\n${e.stack}\n${block.completeSource}`),
+        makeTranslationFailure(`rosetta: error translating snippet: ${e}\n${e.stack}\n${block.completeSource}\n`),
       );
     }
 

@@ -5,6 +5,8 @@ export class TypeScriptCompiler {
   /**
    * Compile source files that only exist in memory. Modules they import are read from disk, relative to
    * `currentDirectory`.
+   *
+   * Dispose the result after the last use of it.
    */
   public compileBatchInMemory(
     sources: Array<{ filename: string; contents: string }>,
@@ -28,17 +30,22 @@ export class TypeScriptCompiler {
       return filename;
     });
 
-    const { program, checker } = ts.createInMemoryProgram(filenames, files, STANDARD_COMPILER_OPTIONS);
+    const { program, checker, dispose } = ts.createInMemoryProgram(filenames, files, STANDARD_COMPILER_OPTIONS);
 
-    const rootFiles = filenames.map((filename) => {
-      const rootFile = program.getSourceFile(filename);
-      if (rootFile == null) {
-        throw new Error(`Oopsie -- couldn't find root file back: ${filename}`);
-      }
-      return rootFile;
-    });
+    try {
+      const rootFiles = filenames.map((filename) => {
+        const rootFile = program.getSourceFile(filename);
+        if (rootFile == null) {
+          throw new Error(`Oopsie -- couldn't find root file back: ${filename}`);
+        }
+        return rootFile;
+      });
 
-    return { program, checker, rootFiles };
+      return { program, checker, rootFiles, dispose };
+    } catch (e) {
+      dispose();
+      throw e;
+    }
   }
 }
 
@@ -48,7 +55,7 @@ export interface CompilationResult {
   rootFile: ts.SourceFile;
 }
 
-export interface BatchCompilationResult {
+export interface BatchCompilationResult extends ts.Disposable {
   program: ts.Program;
   checker: ts.Checker;
   rootFiles: ts.SourceFile[];

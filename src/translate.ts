@@ -31,12 +31,16 @@ export function translateTypeScript(
     { visibleSource: source.contents, location: { api: { api: 'file', fileName: source.fileName } } },
     options,
   );
-  const translated = translator.renderUsing(visitor);
+  try {
+    const translated = translator.renderUsing(visitor);
 
-  return {
-    translation: translated,
-    diagnostics: translator.diagnostics.map(rosettaDiagFromTypescript),
-  };
+    return {
+      translation: translated,
+      diagnostics: translator.diagnostics.map(rosettaDiagFromTypescript),
+    };
+  } finally {
+    translator.dispose();
+  }
 }
 
 /**
@@ -59,7 +63,7 @@ export class Translator {
    * Return the snippet translator for the given snippet
    *
    * We used to cache these, but each translator holds on to quite a bit of memory,
-   * so we don't do that anymore.
+   * so we don't do that anymore. Call `dispose()` on the translator when done with it.
    */
   public translatorFor(snippet: TypeScriptSnippet) {
     const translator = new SnippetTranslator(snippet, {
@@ -74,8 +78,11 @@ export class Translator {
    */
   public translate(snip: TypeScriptSnippet, languages: readonly TargetLanguage[] = Object.values(TargetLanguage)) {
     const translator = this.translatorFor(snip);
-    const translated = this.translateSnippet(snip, translator, languages);
-    return translated;
+    try {
+      return this.translateSnippet(snip, translator, languages);
+    } finally {
+      translator.dispose();
+    }
   }
 
   /**
@@ -111,8 +118,12 @@ export class Translator {
       includeCompilerDiagnostics: this.includeCompilerDiagnostics,
     });
 
-    for (const [snippet, translator] of batchTranslator) {
-      translatedSnippets.push(this.translateSnippet(snippet, translator, languages));
+    try {
+      for (const [snippet, translator] of batchTranslator) {
+        translatedSnippets.push(this.translateSnippet(snippet, translator, languages));
+      }
+    } finally {
+      batchTranslator.dispose();
     }
 
     return translatedSnippets;
@@ -271,8 +282,12 @@ class InternalSnippetTranslator implements ISnippetTranslator {
 
 /**
  * Translate a single TypeScript snippet
+ *
+ * Keeps the compiled snippet in memory until `dispose()` is called.
  */
 export class SnippetTranslator extends InternalSnippetTranslator {
+  private readonly release: () => void;
+
   public constructor(snippet: TypeScriptSnippet, options: SnippetTranslatorOptions = {}) {
     const compiler = options.compiler ?? new TypeScriptCompiler();
     const source = completeSource(snippet);
@@ -287,15 +302,31 @@ export class SnippetTranslator extends InternalSnippetTranslator {
       fakeCurrentDirectory,
     );
 
-    super(
-      snippet,
-      {
-        program: compilation.program,
-        checker: compilation.checker,
-        rootFile: compilation.rootFiles[0],
-      },
-      options,
-    );
+    try {
+      super(
+        snippet,
+        {
+          program: compilation.program,
+          checker: compilation.checker,
+          rootFile: compilation.rootFiles[0],
+        },
+        options,
+      );
+    } catch (e) {
+      compilation.dispose();
+      throw e;
+    }
+    this.release = compilation.dispose;
+  }
+
+  /**
+   * Release the memory of the compiled snippet
+   *
+   * Do this after the last use of the translator. Only results that were already returned, the diagnostics and
+   * `didSuccessfullyCompile` can be used afterwards. Can be called more than once.
+   */
+  public dispose(): void {
+    this.release();
   }
 }
 
@@ -312,7 +343,9 @@ export interface BatchSnippetTranslatorOptions extends SnippetTranslatorOptions 
 }
 
 /**
- * Translate a single TypeScript snippet
+ * Translate a batch of TypeScript snippets that are compiled together
+ *
+ * Keeps the compiled snippets in memory until `dispose()` is called.
  */
 export class BatchSnippetTranslator {
   private readonly compilation: BatchCompilationResult;
@@ -352,6 +385,15 @@ export class BatchSnippetTranslator {
 
       yield [snippet, translator];
     }
+  }
+
+  /**
+   * Release the memory of the compiled snippets
+   *
+   * Do this after the last use of the translators of all snippets in the batch. Can be called more than once.
+   */
+  public dispose(): void {
+    this.compilation.dispose();
   }
 }
 
@@ -416,6 +458,13 @@ export interface RosettaDiagnostic {
   readonly formattedMessage: string;
 
   /**
+   * If this is the reason that examples have no translation at all
+   *
+   * An example that does not compile still has a translation.
+   */
+  readonly isTranslationFailure?: boolean;
+
+  /**
    * Optional timing information for snippet translation
    */
   readonly timingInfo?: SnippetTimingInfo;
@@ -423,6 +472,10 @@ export interface RosettaDiagnostic {
 
 export function makeRosettaDiagnostic(isError: boolean, formattedMessage: string): RosettaDiagnostic {
   return { isError, formattedMessage, isFromStrictAssembly: false };
+}
+
+export function makeTranslationFailure(formattedMessage: string): RosettaDiagnostic {
+  return { ...makeRosettaDiagnostic(true, formattedMessage), isTranslationFailure: true };
 }
 
 export function makeTimingDiagnostic(snippetKey: string, name: string, durationMs: number): RosettaDiagnostic {
