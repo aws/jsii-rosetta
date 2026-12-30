@@ -215,6 +215,14 @@ assembly, containing translations for all samples found in the assembly. You
 should include this file in your NPM package when you publish, so that
 downstream consumers of the package have access to the translations.
 
+The command fails if any example has no translation at the end, for example
+because the TypeScript compiler ran out of memory. It does so with or without
+`--fail` and `--strict`, and prints how many examples have no translation and
+why. The translations that did succeed are still written, so the next run can
+reuse them. An example that does not compile is different: it still gets a
+translation, and only fails the command if you [enforce correct
+examples](#enforcing-correct-examples), or use `--fail` or `--strict`.
+
 An example invocation of `jsii-rosetta extract` looks like this:
 
 ```sh
