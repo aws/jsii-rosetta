@@ -32,9 +32,10 @@ export class TypeScriptCompiler {
 
     const { program, checker, dispose } = ts.createInMemoryProgram(filenames, files, {
       ...STANDARD_COMPILER_OPTIONS,
-      // With TypeScript 7, `getGlobalDiagnostics` checks every file of the program. Almost all of them are declaration
-      // files of libraries, and checking those takes much longer than checking the sources. The option skips every
-      // declaration file, so leave it off if a source is one: its errors would be lost.
+      // With TypeScript 7, `getGlobalDiagnostics` checks every file of the program: the examples and the declaration
+      // files of the libraries they import. Checking the libraries takes much longer, so `skipLibCheck` skips all
+      // declaration files. An example can count as a declaration file too, because of its name (see
+      // `isDeclarationFile`). Skipping it would hide its errors, so in that case nothing is skipped.
       skipLibCheck: !filenames.some(isDeclarationFile),
     });
 
