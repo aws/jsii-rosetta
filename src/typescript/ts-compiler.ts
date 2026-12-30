@@ -30,7 +30,14 @@ export class TypeScriptCompiler {
       return filename;
     });
 
-    const { program, checker, dispose } = ts.createInMemoryProgram(filenames, files, STANDARD_COMPILER_OPTIONS);
+    const { program, checker, dispose } = ts.createInMemoryProgram(filenames, files, {
+      ...STANDARD_COMPILER_OPTIONS,
+      // With TypeScript 7, `getGlobalDiagnostics` checks every file of the program: the examples and the declaration
+      // files of the libraries they import. Checking the libraries takes much longer, so `skipLibCheck` skips all
+      // declaration files. An example can count as a declaration file too, because of its name (see
+      // `isDeclarationFile`). Skipping it would hide its errors, so in that case nothing is skipped.
+      skipLibCheck: !filenames.some(isDeclarationFile),
+    });
 
     try {
       const rootFiles = filenames.map((filename) => {
@@ -47,6 +54,14 @@ export class TypeScriptCompiler {
       throw e;
     }
   }
+}
+
+/**
+ * Whether TypeScript takes a file with a name that ends in `.ts` for a declaration file. That includes names like
+ * `file.d.css.ts`, and so also `library.d.Thing-example.ts`.
+ */
+function isDeclarationFile(filename: string): boolean {
+  return path.basename(filename).includes('.d.');
 }
 
 export interface CompilationResult {
