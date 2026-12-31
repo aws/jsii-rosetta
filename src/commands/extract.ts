@@ -58,14 +58,6 @@ export interface ExtractOptions {
   readonly writeToImplicitTablets?: boolean;
 
   /**
-   * What directory to compile the samples in
-   *
-   * @default - Rosetta manages the compilation directory
-   * @deprecated Samples declare their own dependencies instead
-   */
-  readonly compilationDirectory?: string;
-
-  /**
    * Make a translator (just for testing)
    */
   readonly translatorFactory?: (opts: RosettaTranslatorOptions) => RosettaTranslator;
@@ -197,7 +189,6 @@ export async function extractSnippets(
     const startTime = Date.now();
 
     const result = await translator.translateAll(snippets, {
-      compilationDirectory: options.compilationDirectory,
       cleanup: options.cleanup,
       batchSize: options.batchSize,
     });
