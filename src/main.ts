@@ -153,13 +153,6 @@ async function main() {
             describe: 'Try compiling (on by default, use --no-compile to switch off)',
             default: true,
           })
-          .option('directory', {
-            alias: 'd',
-            type: 'string',
-            deprecated: true,
-            describe:
-              'Working directory (for require() etc). Declare the dependencies of samples in jsiiRosetta.exampleDependencies instead.',
-          })
           .option('include', {
             alias: 'i',
             type: 'string',
@@ -264,7 +257,6 @@ async function main() {
         const absCacheTo = fmap(args.cache ?? args['cache-to'], path.resolve);
 
         const extractOptions: ExtractOptions = {
-          compilationDirectory: args.directory,
           includeCompilerDiagnostics: !!args.compile,
           validateAssemblies: args['validate-assemblies'],
           only: args.include,

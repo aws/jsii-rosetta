@@ -31,6 +31,33 @@ test('translator can translate', async () => {
   expect(translator.tablet.snippetKeys).toHaveLength(1);
 });
 
+test('translator can compile in a caller-provided directory', async () => {
+  await withTemporaryDirectory(async (dir) => {
+    const dependencyDirectory = join(dir, 'node_modules', 'fixed-dependency');
+    mkdirSync(dependencyDirectory, { recursive: true });
+    writeFileSync(
+      join(dependencyDirectory, 'package.json'),
+      JSON.stringify({ name: 'fixed-dependency', version: '1.0.0', types: 'index.d.ts' }),
+    );
+    writeFileSync(join(dependencyDirectory, 'index.d.ts'), 'export declare const value: string;\n');
+
+    const translator = new RosettaTranslator({ includeCompilerDiagnostics: true });
+    const snippet = typeScriptSnippetFromVisibleSource(
+      "import { value } from 'fixed-dependency';\nvalue.toUpperCase();",
+      location,
+      true,
+    );
+
+    const { diagnostics, translatedSnippets } = await translator.translateAll([snippet], {
+      compilationDirectory: dir,
+    });
+
+    expect(diagnostics).toEqual([]);
+    expect(translatedSnippets).toHaveLength(1);
+    expect(translatedSnippets[0].snippet.didCompile).toBe(true);
+  });
+});
+
 test('translator can read from cache', async () => {
   await withTemporaryDirectory(async () => {
     // GIVEN: prepare cache

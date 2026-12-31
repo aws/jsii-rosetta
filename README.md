@@ -175,10 +175,6 @@ in your `package.json`:
 }
 ```
 
-You can also set up a directory with correct dependencies yourself, and pass
-`--directory` when running `jsii-rosetta extract`. We recommend using the
-automatic closure building mechanism and specifying `exampleDependencies` though.
-
 ## Rosetta for package publishers
 
 This section describes how Rosetta integrates into your build process.
@@ -188,8 +184,8 @@ This section describes how Rosetta integrates into your build process.
 Rosetta has a number of subcommands. The most important one is `jsii-rosetta extract`.
 
 The `jsii-rosetta extract` command will take one or more jsii assemblies,
-extract the snippets from them, will try to compile them with respect to a given
-home directory, and finally store all translations in something called a
+extract the snippets from them, will try to compile them in a temporary directory
+containing their dependencies, and finally store all translations in something called a
 "tablet".
 
 A couple of things to note here:
@@ -197,16 +193,10 @@ A couple of things to note here:
 - Snippets are always read from the jsii assembly. That means if you make
   changes to examples in source files, you must first re-run `jsii` to
   regenerate the assembly, before re-running `jsii-rosetta extract`.
-- The compilation directory will be used to resolve `import`s. Currently, you
-  are responsible for building a directory with the correct `node_modules`
-  directories in there so that a TypeScript compilation step will find all
-  libraries referenced in the examples. This is especially revelant if your
-  examples include libraries that depend on the *current* library: it is not
-  uncommon to write examples in library `A` showing how to use it in combination
-  with library `B`, where `B` depends on `A`. However, since by definition `B`
-  *cannot* be in the set of dependencies of `A`, you must build a directory with
-  both `B` and `A` in it somewhere in your filesystem and run Rosetta in that
-  directory.
+- Rosetta automatically creates temporary compilation directories to resolve `import`s.
+  They include the package itself, its `dependencies` and `peerDependencies`, and any
+  additional dependencies declared in `jsiiRosetta.exampleDependencies` (see
+  [Dependencies](#dependencies)).
 - "Extract" will compile samples in parallel. The more assemblies you give it
   at the same time, the more efficient of a job it will be able to do.
 
@@ -226,7 +216,7 @@ examples](#enforcing-correct-examples), or use `--fail` or `--strict`.
 An example invocation of `jsii-rosetta extract` looks like this:
 
 ```sh
-jsii-rosetta extract --directory some/dir $(find . -name .jsii)
+jsii-rosetta extract $(find . -name .jsii)
 ```
 
 #### Running in parallel
@@ -258,7 +248,6 @@ new translations into the same cache:
 
 ```sh
 jsii-rosetta extract \
-  --directory some/dir \
   --cache cache.json \
   [--trim-cache] \
   $(find . -name .jsii)
@@ -304,7 +293,6 @@ passing the `--infuse` flag:
 
 ```sh
 jsii-rosetta extract \
-  --directory some/dir \
   --infuse \
   $(find . -name .jsii)
 ```
